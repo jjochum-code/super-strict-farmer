@@ -34,7 +34,7 @@ header.top { display: grid; grid-template-columns: 1fr auto 1fr; align-items: ce
 /* ---------- Hauptbereich ---------- */
 .layout { display: grid; grid-template-columns: minmax(140px, 200px) 1fr minmax(140px, 200px); gap: 10px; align-items: start; align-content: start; flex: none; min-height: 0; }
 .stage { position: relative; display: flex; justify-content: center; align-items: flex-start; min-width: 0; }
-#cv { display: block; image-rendering: pixelated; image-rendering: crisp-edges; touch-action: manipulation; max-width: 100%; }
+#cv { display: block; image-rendering: pixelated; image-rendering: crisp-edges; touch-action: pan-y; max-width: 100%; }
 
 .panel { background: rgba(243, 255, 255, .92); border-radius: 8px; padding: 7px; border: 3px solid var(--blue); box-shadow: 0 4px 0 rgba(29, 61, 92, .25); transition: transform .2s, box-shadow .2s; }
 .panel.red { border-color: var(--red); }
@@ -198,3 +198,30 @@ header.top { display: grid; grid-template-columns: 1fr auto 1fr; align-items: ce
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; }
 }
+
+/* ---------- Infobox (wie die Tooltips im Original) ---------- */
+.tip { position: fixed; left: 0; top: 0; z-index: 45; width: max-content; max-width: min(300px, calc(100vw - 12px)); background: var(--navy); color: #fff; border: 2px solid var(--ice); border-radius: 6px; box-shadow: 0 4px 0 rgba(29, 61, 92, .35); font-size: 14px; line-height: 1.35; pointer-events: none; opacity: 0; visibility: hidden; transition: opacity .12s; overflow: hidden; }
+.tip.show { opacity: 1; visibility: visible; }
+.tip .th { background: var(--ice); color: var(--navy-d); font-weight: bold; padding: 3px 10px; }
+.tip .tb { padding: 6px 10px 8px; }
+.tip p { margin: 0; }
+.tip .trows { display: grid; gap: 3px; margin-bottom: 6px; padding-bottom: 6px; border-bottom: 1px solid rgba(232, 244, 255, .25); }
+.tip .trow { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+.tip .trow > span:first-child { color: #bfe0ff; }
+.tip .tv { display: flex; align-items: center; gap: 4px; flex-wrap: wrap; justify-content: flex-end; font-weight: bold; }
+.tip .tq { display: inline-flex; align-items: center; gap: 1px; }
+.tip .tv i { font-weight: normal; color: #bfe0ff; }
+.tip .tst { margin-top: 6px; color: #ffd0c8; font-weight: bold; }
+.tip .tex { margin-top: 6px; color: var(--gold); font-weight: bold; }
+
+/* ---------- Zoom ---------- */
+.cvwrap { position: relative; display: inline-block; max-width: 100%; }
+.zoombar { position: absolute; right: 6px; bottom: 6px; display: flex; flex-direction: column; gap: 4px; }
+.zbtn { width: 32px; height: 32px; border-radius: 6px; border: 2px solid var(--ice); background: rgba(42, 89, 124, .85); color: #fff; font-size: 18px; font-weight: bold; line-height: 1; cursor: pointer; display: grid; place-items: center; padding: 0; box-shadow: 0 2px 0 rgba(29, 61, 92, .3); }
+.zbtn:hover, .zbtn:focus-visible { background: #3a6e96; outline: none; }
+@media (max-width: 860px), (orientation: portrait) { .zbtn { width: 36px; height: 36px; } }
+
+/* ---------- kein Drag & Drop, keine Textauswahl im Spiel ---------- */
+img, canvas { -webkit-user-drag: none; user-drag: none; -webkit-touch-callout: none; }
+#app, .title, .tip, .flyer { -webkit-user-select: none; user-select: none; }
+.overlay .box { -webkit-user-select: text; user-select: text; }

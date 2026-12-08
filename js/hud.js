@@ -56,27 +56,103 @@ SSF.hud = (() => {
         const ok = opts.board.have(d.cost);
         c.classList.add(ok ? 'can' : 'cant'); c.disabled = !ok;
       }
-      c.addEventListener('pointerenter', () => showCardHint(type));
-      c.addEventListener('pointerleave', () => restoreHint());
-      c.addEventListener('focus', () => showCardHint(type));
+      c.dataset.type = type;
+      c.querySelectorAll('img').forEach((im) => { im.draggable = false; });
+      c.addEventListener('pointerenter', (e) => { if (e.pointerType === 'mouse') showCardHint(type, '', c); });
+      c.addEventListener('pointerleave', (e) => { if (e.pointerType === 'mouse') hideTip(); });
+      c.addEventListener('focus', () => showCardHint(type, '', c));
+      c.addEventListener('blur', () => hideTip());
       box.appendChild(c);
     });
   }
   function cardEl(i) { return $(`#cards .card[data-i="${i}"]`); }
 
-  /* ---------- Hinweiszeile ---------- */
+  /* ---------- Hinweiszeile: nur noch Status („Wer ist dran, was ist zu tun“) ---------- */
   let status = '';
-  function setStatus(html) { status = html; $('#hint').innerHTML = html; $('#hint').classList.remove('info'); }
-  function showInfo(title, text, extra = '') { $('#hint').innerHTML = `<b>${title}</b> ${text}${extra ? ' <em>' + extra + '</em>' : ''}`; $('#hint').classList.add('info'); }
-  function restoreHint() { $('#hint').innerHTML = status; $('#hint').classList.remove('info'); }
-  function showSpaceHint(sp, extra) {
-    if (sp.building) { const [n, d] = SSF.buildingText(sp.building.type); showInfo(n, d, extra); }
-    else { const [n, d] = SSF.actionText(sp.type); showInfo(n, d, extra); }
+  function setStatus(html) { status = html; $('#hint').innerHTML = html; }
+  function restoreHint() { hideTip(); }
+
+  /* ---------- Infobox beim Überfahren / Antippen ---------- */
+  const REFILL = { forest: ['wood', 'wood'], fishing: ['food', 'food'], granary: ['grain'], quarry: ['stone'] };
+  const GIVES = {   // [zahlst du, bekommst du]
+    school: [[], ['food', 'food']], watermill: [['grain'], ['vp']], bridge: [['grain', 'sheep', 'cattle'], ['vp', 'vp', 'vp', 'vp']],
+    bakery: [['grain'], ['food', 'food', 'food', 'food', 'food']], church: [[], ['vp']],
+    slaughterhouse: [['cattle'], ['vp', 'food', 'food', 'food']], restaurant: [['food', 'food', 'food'], ['vp', 'vp']],
+    fireplace: [['sheep'], ['food', 'food']],
+  };
+  function icons(list) {
+    const counts = {}; list.forEach((r) => { counts[r] = (counts[r] || 0) + 1; });
+    return Object.keys(counts).map((r) => `<span class="tq">${icon(r)}${counts[r] > 1 ? '×' + counts[r] : ''}</span>`).join('');
   }
-  function showCardHint(type, extra) {
-    const [n, d] = SSF.buildingText(type);
-    const cost = SSF.BUILDINGS[type].cost.map((r) => icon(r)).join('');
-    showInfo(n, d + ' <span class="hcost">' + cost + '</span>', extra);
+  const row = (label, html) => `<div class="trow"><span>${label}</span><span class="tv">${html}</span></div>`;
+  function tipEl() {
+    let t = $('#tip');
+    if (!t) { t = el('div', 'tip'); t.id = 'tip'; t.setAttribute('role', 'tooltip'); document.body.appendChild(t); }
+    return t;
+  }
+  function showTip(title, body, anchor) {
+    const t = tipEl();
+    t.innerHTML = `<div class="th">${title}</div><div class="tb">${body}</div>`;
+    t.classList.add('show');
+    const w = t.offsetWidth, h = t.offsetHeight, m = 6;
+    const x = Math.max(m, Math.min(window.innerWidth - w - m, anchor.x - w / 2));
+    let y = anchor.y - h - 10;
+    if (y < m) y = Math.min(window.innerHeight - h - m, (anchor.y2 || anchor.y) + 10);
+    t.style.transform = `translate(${Math.round(x)}px, ${Math.round(y)}px)`;
+  }
+  let tipSpace = null;   // offene Infobox eines Aktionsplatzes → wird laufend aktualisiert
+  function hideTip() { tipSpace = null; const t = $('#tip'); if (t) t.classList.remove('show'); }
+  setInterval(() => {
+    if (!tipSpace) return;
+    const t = $('#tip'); if (!t || !t.classList.contains('show')) return;
+    const { sp, extra } = tipSpace, g = SSF.main.game;
+    if (!g || !g.spaces.includes(sp)) { hideTip(); return; }
+    const pickable = g.pick && !g.pick.board.ia && g.pick.spaces.includes(sp);
+    showSpaceHint(sp, pickable ? extra : ''); tipSpace = { sp, extra };
+  }, 350);
+  const rectAnchor = (n) => { const r = n.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top, y2: r.bottom }; };
+  function spaceAnchor(sp) {
+    const a = SSF.view.clientFromIso(sp.px, sp.py, 8), z = SSF.view.scale() * SSF.view.world.cam.z;
+    return { x: a.x, y: a.y - 22 * z, y2: a.y + 10 * z };
+  }
+
+  function showSpaceHint(sp, extra) {
+    const game = SSF.main.game; if (!game) return;
+    tipSpace = { sp, extra };
+    const typ = sp.building ? sp.building.type : sp.type;
+    const [name, desc] = sp.building ? SSF.buildingText(typ) : SSF.actionText(typ);
+    let rows = '';
+    if (REFILL[typ] || typ === 'market') {
+      const now = typ === 'market' ? sp.animals.map((a) => a.type) : sp.res;
+      rows += row(SSF.t('tipHere'), now.length ? icons(now) : `<i>${SSF.t('tipEmpty')}</i>`);
+      rows += row(SSF.t('tipRefill'), typ === 'market' ? icons(['sheep']) + '/' + icons(['cattle']) : icons(REFILL[typ]));
+    }
+    if (GIVES[typ]) {
+      const [pay, get] = GIVES[typ];
+      if (pay.length) rows += row(SSF.t('tipPay'), typ === 'fireplace' ? icons(['sheep']) + '/' + icons(['cattle']) : icons(pay));
+      rows += row(SSF.t('tipGet'), icons(get));
+    }
+    const name_ = (side) => playerName(game, game.boards[side]);
+    const st = [];
+    if (sp.building) st.push(SSF.t('ownedBy', { p: name_(sp.building.owner) }));
+    if (sp.occupant) st.push(SSF.t('occupiedBy', { p: name_(sp.occupant.side) }));
+    else if (sp.priv !== null) st.push(SSF.t('onlyFor', { p: name_(sp.priv) }));
+    else if (game.pick && !game.pick.board.ia && !game.pick.spaces.includes(sp)) st.push(SSF.t('notNow'));
+    showTip(name, `${rows ? `<div class="trows">${rows}</div>` : ''}<p>${desc}</p>${st.length ? `<div class="tst">${st.join(' · ')}</div>` : ''}${extra ? `<div class="tex">${extra}</div>` : ''}`, spaceAnchor(sp));
+  }
+  function showCardHint(type, extra, node) {
+    tipSpace = null;
+    const [n, d] = SSF.buildingText(type), b = SSF.BUILDINGS[type];
+    let rows = row(SSF.t('tipCost'), icons(b.cost));
+    if (b.vp) rows += row(SSF.t('tipVp'), icons(Array(b.vp).fill('vp')));
+    node = node || document.querySelector(`#cards .card[data-type="${type}"]`);
+    const anchor = node ? rectAnchor(node) : { x: window.innerWidth / 2, y: window.innerHeight - 20 };
+    showTip(n, `<div class="trows">${rows}</div><p>${d}</p>${extra ? `<div class="tex">${extra}</div>` : ''}`, anchor);
+  }
+  function showInfo(title, text, extra, node) {
+    tipSpace = null;
+    const anchor = node ? rectAnchor(node) : rectAnchor($('#hint'));
+    showTip(title, `<p>${text}</p>${extra ? `<div class="tex">${extra}</div>` : ''}`, anchor);
   }
   function setRound(n, max) {
     $('#round').textContent = n > max ? SSF.t('finalCount') : `${SSF.t('round')} ${n}/${max}`;
@@ -141,5 +217,5 @@ SSF.hud = (() => {
     $('#stage').appendChild(t); setTimeout(() => t.remove(), 2200);
   }
 
-  return { buildPanels, updatePanel, setActive, resTarget, center, renderCards, cardEl, setStatus, showInfo, restoreHint, showSpaceHint, showCardHint, setRound, fly, overlay, closeOverlay, showRules, showFinal, showResult, playerName, toast, icon };
+  return { buildPanels, updatePanel, setActive, resTarget, center, renderCards, cardEl, setStatus, showInfo, restoreHint, showSpaceHint, showCardHint, hideTip, setRound, fly, overlay, closeOverlay, showRules, showFinal, showResult, playerName, toast, icon };
 })();

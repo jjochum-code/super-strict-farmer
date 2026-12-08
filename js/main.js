@@ -35,6 +35,7 @@ SSF.main = (() => {
   function applyLang() {
     document.documentElement.lang = SSF.lang;
     document.querySelectorAll('[data-lang]').forEach((b) => b.classList.toggle('on', b.dataset.lang === SSF.lang));
+    ['zIn', 'zOut', 'zReset'].forEach((id) => { const b = $('#' + id); b.title = b.ariaLabel = SSF.t(id.replace('z', 'zoom')); });
     $('#btnRules').title = SSF.t('rules'); $('#btnSound').title = SSF.t('sound'); $('#btnMenu').title = SSF.t('menu');
   }
   function renderMenu(which) {
@@ -60,7 +61,7 @@ SSF.main = (() => {
   }
   function toTitle() {
     if (game) game.alive = false;
-    game = null;
+    game = null; SSF.hud.hideTip();
     SSF.hud.closeOverlay();
     document.body.classList.remove('playing');
     const t = $('#title'); t.classList.remove('leave'); t.classList.add('show');
@@ -75,7 +76,7 @@ SSF.main = (() => {
     const t = $('#title'); t.classList.add('leave');
     setTimeout(() => t.classList.remove('show'), 600);
     document.body.classList.add('playing');
-    SSF.view.initDecor();
+    SSF.view.initDecor(); SSF.view.resetCam(); setTouchAction(); SSF.hud.hideTip();
     const cards = $('#cards'); cards.className = 'cards'; cards.innerHTML = '';
     game = new SSF.Game(players, dif);
     SSF.hud.buildPanels(game);
@@ -86,54 +87,118 @@ SSF.main = (() => {
     game.run();
   }
 
-  /* ---------- Eingabe auf der Insel ---------- */
-  function onMove(e) {
-    if (!game || e.pointerType !== 'mouse') return;
-    const w = SSF.view.world;
-    if (game.pick) {
-      const z = SSF.view.zoneAt(e.clientX, e.clientY);
-      if (z !== w.hover) {
-        w.hover = z;
-        if (z) { SSF.sfx.play('toc'); SSF.hud.showSpaceHint(z); } else SSF.hud.restoreHint();
-      }
-      $('#cv').style.cursor = z ? 'pointer' : 'default';
-    } else {
-      $('#cv').style.cursor = 'default';
+  /* ---------- Eingabe auf der Insel ----------
+     Maus: Überfahren = Infobox, Klick = wählen, Ziehen = verschieben, Mausrad = zoomen.
+     Touch: Tippen = Infobox, nochmal Tippen = wählen, Wischen = verschieben, zwei Finger = zoomen. */
+  const ptrs = new Map();
+  let gesture = null;          // { moved, pinch, d0, z0 }
+  const V = () => SSF.view;
+  const cvEl = () => $('#cv');
+
+  function setTouchAction() { cvEl().style.touchAction = V().world.cam.z > 1.01 ? 'none' : 'pan-y'; }
+  function zoomBy(f, cx, cy) { V().zoomAt(V().world.cam.z * f, cx, cy); setTouchAction(); SSF.hud.hideTip(); }
+
+  function hoverAt(x, y) {
+    if (!game) return;
+    const w = V().world;
+    const pickable = game.pick ? V().zoneAt(x, y) : null;
+    const sp = pickable || V().spaceAt(x, y);
+    if (sp !== w.hover) {
+      w.hover = sp;
+      if (sp) { if (pickable) SSF.sfx.play('toc'); SSF.hud.showSpaceHint(sp, pickable ? SSF.t('clickToUse') : ''); }
+      else SSF.hud.hideTip();
+    }
+    cvEl().style.cursor = pickable ? 'pointer' : (w.cam.z > 1.01 ? 'grab' : 'default');
+  }
+  function tapAt(x, y, touch) {
+    if (!game) return;
+    const w = V().world;
+    const pickable = game.pick ? V().zoneAt(x, y, touch ? 34 : 26) : null;
+    if (pickable && (!touch || touchSel === pickable)) {
+      touchSel = null; game.resolvePick(pickable); SSF.hud.hideTip(); return;
+    }
+    const sp = pickable || V().spaceAt(x, y, touch ? 30 : 22);
+    if (!sp) { touchSel = null; w.hover = null; SSF.hud.hideTip(); return; }
+    if (touch) {
+      touchSel = pickable; w.hover = sp; SSF.sfx.play('toc');
+      SSF.hud.showSpaceHint(sp, pickable ? SSF.t('tapAgain') : '');
     }
   }
+
   function onDown(e) {
-    if (!game || !game.pick) return;
-    const touch = e.pointerType !== 'mouse';
-    const z = SSF.view.zoneAt(e.clientX, e.clientY, touch ? 36 : 26);
-    const w = SSF.view.world;
-    if (!z) { if (touch) { touchSel = null; w.hover = null; SSF.hud.restoreHint(); } return; }
-    e.preventDefault();
-    if (!touch || touchSel === z) { touchSel = null; game.resolvePick(z); SSF.hud.restoreHint(); return; }
-    touchSel = z; w.hover = z; SSF.sfx.play('toc');
-    SSF.hud.showSpaceHint(z, SSF.t('tapAgain'));
+    if (e.pointerType === 'mouse' && e.button !== 0) return;
+    try { cvEl().setPointerCapture(e.pointerId); } catch (_) { /* synthetische Zeiger */ }
+    ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY, x0: e.clientX, y0: e.clientY });
+    if (ptrs.size === 1) gesture = { moved: false, pinch: false };
+    else if (ptrs.size === 2) {
+      const [p, q] = [...ptrs.values()];
+      gesture = { moved: true, pinch: true, d0: Math.hypot(p.x - q.x, p.y - q.y), z0: V().world.cam.z };
+    }
   }
+  function onMove(e) {
+    const p = ptrs.get(e.pointerId);
+    if (!p) { if (e.pointerType === 'mouse') hoverAt(e.clientX, e.clientY); return; }
+    const dx = e.clientX - p.x, dy = e.clientY - p.y;
+    p.x = e.clientX; p.y = e.clientY;
+    if (gesture && gesture.pinch && ptrs.size >= 2) {
+      const [a, b] = [...ptrs.values()];
+      const d = Math.hypot(a.x - b.x, a.y - b.y);
+      V().zoomAt(gesture.z0 * d / Math.max(1, gesture.d0), (a.x + b.x) / 2, (a.y + b.y) / 2);
+      V().panBy(dx / 2, dy / 2); setTouchAction(); SSF.hud.hideTip();
+      return;
+    }
+    if (!gesture) return;
+    if (!gesture.moved && Math.hypot(e.clientX - p.x0, e.clientY - p.y0) > 7) gesture.moved = true;
+    if (gesture.moved && V().world.cam.z > 1.01) {
+      V().panBy(dx, dy); SSF.hud.hideTip(); cvEl().style.cursor = 'grabbing';
+    }
+  }
+  function onUp(e) {
+    const p = ptrs.get(e.pointerId); if (!p) return;
+    ptrs.delete(e.pointerId);
+    if (e.type === 'pointerup' && gesture && !gesture.moved && ptrs.size === 0) tapAt(e.clientX, e.clientY, e.pointerType !== 'mouse');
+    if (ptrs.size === 0) { gesture = null; if (e.pointerType === 'mouse') hoverAt(e.clientX, e.clientY); }
+  }
+  function onWheel(e) {
+    e.preventDefault();
+    const f = Math.exp(-Math.max(-60, Math.min(60, e.deltaY)) * (e.ctrlKey ? 0.012 : 0.004));
+    zoomBy(f, e.clientX, e.clientY);
+  }
+
   function onCard(e) {
     const c = e.target.closest('.card'); if (!c || !game) return;
     const i = +c.dataset.i;
-    if (!game.cardPick) { SSF.hud.showCardHint(game.cards[i]); return; }
+    if (!game.cardPick) { SSF.hud.showCardHint(game.cards[i], '', c); return; }
     if (c.disabled) return;
     const touch = e.pointerType && e.pointerType !== 'mouse';
     if (touch && cardSel !== i) {
       cardSel = i;
       document.querySelectorAll('#cards .card').forEach((n) => n.classList.toggle('sel', n === c));
-      SSF.hud.showCardHint(game.cards[i], SSF.t('tapAgain')); SSF.sfx.play('toc');
+      SSF.hud.showCardHint(game.cards[i], SSF.t('tapAgain'), c); SSF.sfx.play('toc');
       return;
     }
-    cardSel = null; game.resolveCard(i);
+    cardSel = null; SSF.hud.hideTip(); game.resolveCard(i);
   }
 
   function boot() {
     SSF.view.init($('#cv'));
     buildTitle();
     const cv = $('#cv');
-    cv.addEventListener('pointermove', onMove);
     cv.addEventListener('pointerdown', onDown);
-    cv.addEventListener('pointerleave', () => { if (game && game.pick && SSF.view.world.hover && !touchSel) { SSF.view.world.hover = null; SSF.hud.restoreHint(); } });
+    cv.addEventListener('pointermove', onMove);
+    cv.addEventListener('pointerup', onUp);
+    cv.addEventListener('pointercancel', onUp);
+    cv.addEventListener('pointerleave', (e) => { if (e.pointerType === 'mouse' && !ptrs.size) { SSF.view.world.hover = null; SSF.hud.hideTip(); } });
+    cv.addEventListener('wheel', onWheel, { passive: false });
+    cv.addEventListener('dblclick', (e) => { e.preventDefault(); zoomBy(V().world.cam.z > 1.6 ? 0 : 2, e.clientX, e.clientY); });
+    $('#zIn').onclick = () => zoomBy(1.5);
+    $('#zOut').onclick = () => zoomBy(1 / 1.5);
+    $('#zReset').onclick = () => { V().resetCam(); setTouchAction(); SSF.hud.hideTip(); };
+    setTouchAction();
+    // Bilder sollen sich nicht wie Drag & Drop anfühlen
+    document.addEventListener('dragstart', (e) => e.preventDefault());
+    document.addEventListener('contextmenu', (e) => { if (e.target.closest('#cv, .card, img')) e.preventDefault(); });
+    window.addEventListener('scroll', () => SSF.hud.hideTip(), { passive: true });
     $('#cards').addEventListener('click', onCard);
     $('#btnRules').onclick = () => SSF.hud.showRules();
     $('#btnMenu').onclick = () => toTitle();
@@ -141,8 +206,8 @@ SSF.main = (() => {
     const setSnd = () => { snd.classList.toggle('off', SSF.sfx.muted); snd.setAttribute('aria-pressed', String(!SSF.sfx.muted)); };
     snd.onclick = () => { SSF.sfx.toggle(); setSnd(); SSF.sfx.play('menu'); };
     setSnd();
-    $('#round').addEventListener('pointerenter', () => SSF.hud.showInfo(SSF.t('round'), SSF.t('roundHint')));
-    $('#round').addEventListener('pointerleave', () => SSF.hud.restoreHint());
+    $('#round').addEventListener('pointerenter', () => SSF.hud.showInfo(SSF.t('round'), SSF.t('roundHint'), '', $('#round')));
+    $('#round').addEventListener('pointerleave', () => SSF.hud.hideTip());
     window.addEventListener('resize', fit);
     window.addEventListener('orientationchange', () => setTimeout(fit, 200));
     new ResizeObserver(fit).observe($('#cards'));

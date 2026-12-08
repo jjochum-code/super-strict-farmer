@@ -7,6 +7,7 @@ SSF.view = (() => {
   const world = {
     ents: [], ground: [], parts: [], zones: [], hover: null, isleY: 0,
     flagSide: null, turnFolk: null, spaces: [], now: 0, shake: 0,
+    cam: { z: 1, x: V.x + V.w / 2, y: V.y + V.h / 2 },
   };
 
   const pos = (x, y) => ({ x: 320 + (x - y) * C.BW, y: 112 + (x + y) * C.BH });
@@ -341,7 +342,8 @@ SSF.view = (() => {
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     drawSky(t);
     const shake = world.shake > 0 ? Math.round((Math.random() - 0.5) * world.shake) : 0;
-    ctx.setTransform(1, 0, 0, 1, -V.x + shake, -V.y + Math.round(world.isleY + Math.sin(t / 1400) * 1.2));
+    const cam = world.cam, z = cam.z, bob = world.isleY + Math.sin(t / 1400) * 1.2;
+    ctx.setTransform(z, 0, 0, z, Math.round(V.w / 2 - cam.x * z + shake), Math.round(V.h / 2 + (bob - cam.y) * z));
     ctx.drawImage(terrain, 0, 0);
     drawWaterGlints(t);
     for (const g of world.ground) drawField(g, t);
@@ -417,24 +419,51 @@ SSF.view = (() => {
     requestAnimationFrame(frame);
   }
 
-  /* ---------- Koordinaten (Welt ↔ Bildschirm) ---------- */
+  /* ---------- Koordinaten (Welt ↔ Bildschirm), mit Kamera-Zoom ---------- */
   function clientFromWorld(wx, wy) {
-    const r = canvas.getBoundingClientRect();
-    return { x: r.left + (wx - V.x) * r.width / V.w, y: r.top + (wy - V.y + world.isleY) * r.height / V.h };
+    const r = canvas.getBoundingClientRect(), cam = world.cam;
+    const sx = (wx - cam.x) * cam.z + V.w / 2, sy = (wy + world.isleY - cam.y) * cam.z + V.h / 2;
+    return { x: r.left + sx * r.width / V.w, y: r.top + sy * r.height / V.h };
   }
   function clientFromIso(px, py, lift = 0) { const p = pos(px, py); return clientFromWorld(p.x, p.y - lift); }
   function worldFromClient(cx, cy) {
-    const r = canvas.getBoundingClientRect();
-    return { x: V.x + (cx - r.left) * V.w / r.width, y: V.y + (cy - r.top) * V.h / r.height - world.isleY };
+    const r = canvas.getBoundingClientRect(), cam = world.cam;
+    const sx = (cx - r.left) * V.w / r.width, sy = (cy - r.top) * V.h / r.height;
+    return { x: (sx - V.w / 2) / cam.z + cam.x, y: (sy - V.h / 2) / cam.z + cam.y - world.isleY };
   }
-  function zoneAt(cx, cy, radius = 26) {
+  function nearest(list, cx, cy, radius) {
     const w = worldFromClient(cx, cy); let best = radius, found = null;
-    for (const z of world.zones) {
-      const p = pos(z.space.px, z.space.py), d = Math.hypot(w.x - p.x, (w.y - p.y + 6) * 1.1);
-      if (d < best) { best = d; found = z.space; }
+    for (const sp of list) {
+      const p = pos(sp.px, sp.py), d = Math.hypot(w.x - p.x, (w.y - p.y + 6) * 1.1);
+      if (d < best) { best = d; found = sp; }
     }
     return found;
   }
+  /* wählbarer Platz (nur während der Auswahl) bzw. irgendein Aktionsplatz für die Infobox */
+  function zoneAt(cx, cy, radius = 26) { return nearest(world.zones.map((z) => z.space), cx, cy, radius); }
+  function spaceAt(cx, cy, radius = 22) { return nearest(world.spaces, cx, cy, radius); }
+
+  /* ---------- Kamera ---------- */
+  const ZMIN = 1, ZMAX = 3;
+  function clampCam() {
+    const c = world.cam, hw = V.w / (2 * c.z), hh = V.h / (2 * c.z);
+    c.x = Math.max(V.x + hw, Math.min(V.x + V.w - hw, c.x));
+    c.y = Math.max(V.y + hh, Math.min(V.y + V.h - hh, c.y));
+  }
+  function zoomAt(nz, cx, cy) {
+    const r = canvas.getBoundingClientRect(), c = world.cam;
+    if (cx === undefined) { cx = r.left + r.width / 2; cy = r.top + r.height / 2; }
+    const w = worldFromClient(cx, cy);
+    c.z = Math.max(ZMIN, Math.min(ZMAX, nz));
+    const sx = (cx - r.left) * V.w / r.width, sy = (cy - r.top) * V.h / r.height;
+    c.x = w.x - (sx - V.w / 2) / c.z; c.y = w.y + world.isleY - (sy - V.h / 2) / c.z;
+    clampCam();
+  }
+  function panBy(dx, dy) {
+    const r = canvas.getBoundingClientRect(), c = world.cam;
+    c.x -= dx * V.w / r.width / c.z; c.y -= dy * V.h / r.height / c.z; clampCam();
+  }
+  function resetCam() { Object.assign(world.cam, { z: 1, x: V.x + V.w / 2, y: V.y + V.h / 2 }); }
   function scale() { return canvas.getBoundingClientRect().width / V.w; }
 
   function init(cv) {
@@ -446,6 +475,6 @@ SSF.view = (() => {
 
   return {
     init, world, pos, addEnt, removeEnt, addGround, initDecor, tween, wait, ease, jump, sparks, floatIcon, floatText, SKULL,
-    clientFromIso, clientFromWorld, worldFromClient, zoneAt, scale, hash,
+    clientFromIso, clientFromWorld, worldFromClient, zoneAt, spaceAt, zoomAt, panBy, resetCam, ZMIN, ZMAX, scale, hash,
   };
 })();

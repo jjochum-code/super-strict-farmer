@@ -20,7 +20,9 @@ Diese Neuauflage holt das Spiel zurück:
 
 - **1 Spieler** gegen die KI in drei Stufen (Leicht, Normal, Schwer) oder **2 Spieler** an einem Gerät
 - **Responsiv:** Desktop, Tablet und Handy, im Hoch- und Querformat
-- **Maus und Touch:** Zeigen bzw. einmal Tippen zeigt die Info, Klicken bzw. ein zweites Tippen bestätigt
+- **Infoboxen:** Überfahren (oder einmal Antippen) zeigt zu jedem Platz und jeder Karte, was es gerade gibt: was dort liegt, was jede Runde dazukommt, was man zahlt und bekommt, und wer den Platz besetzt
+- **Zoom:** Mausrad, Doppelklick, zwei Finger oder die Buttons +/−; ist hineingezoomt, verschiebt man die Insel per Ziehen
+- **Maus und Touch:** Klicken bzw. ein zweites Tippen bestätigt die Wahl
 - **Deutsch und Englisch**, auswählbar im Titelbildschirm
 - Soundeffekte, die sich abschalten lassen; die Einstellung wird gespeichert
 

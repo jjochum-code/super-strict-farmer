@@ -23,7 +23,14 @@
     <main class="layout">
       <aside id="panel0" class="panel blue" aria-live="polite"></aside>
       <section id="stage" class="stage">
-        <canvas id="cv" aria-label="Die schwebende Insel"></canvas>
+        <div class="cvwrap">
+          <canvas id="cv" aria-label="Die schwebende Insel"></canvas>
+          <div class="zoombar">
+            <button id="zIn" class="zbtn" type="button" aria-label="Hineinzoomen">+</button>
+            <button id="zOut" class="zbtn" type="button" aria-label="Herauszoomen">−</button>
+            <button id="zReset" class="zbtn" type="button" aria-label="Ganze Insel zeigen">⤢</button>
+          </div>
+        </div>
       </section>
       <aside id="panel1" class="panel red" aria-live="polite"></aside>
     </main>
