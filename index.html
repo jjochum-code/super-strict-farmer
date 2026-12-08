@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#3a9eff">
+  <meta name="description" content="Super Strict Farmer – das Ludum-Dare-23-Spiel von 2012, neu gebaut in HTML5.">
+  <title>Super Strict Farmer</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <div id="app">
+    <header class="top">
+      <div class="brand">Super Strict Farmer</div>
+      <div id="round" class="round"></div>
+      <div class="tools">
+        <button id="btnRules" class="tbtn" type="button" aria-label="Regeln">?</button>
+        <button id="btnSound" class="tbtn" type="button" aria-label="Ton">♪</button>
+        <button id="btnMenu" class="tbtn" type="button" aria-label="Hauptmenü">☰</button>
+      </div>
+    </header>
+
+    <main class="layout">
+      <aside id="panel0" class="panel blue" aria-live="polite"></aside>
+      <section id="stage" class="stage">
+        <canvas id="cv" aria-label="Die schwebende Insel"></canvas>
+      </section>
+      <aside id="panel1" class="panel red" aria-live="polite"></aside>
+    </main>
+
+    <div id="hint" class="hint" aria-live="polite"></div>
+    <div id="cards" class="cards"></div>
+  </div>
+
+  <div id="title" class="title">
+    <div class="clouds"><i></i><i></i><i></i><i></i></div>
+    <div class="logo">
+      <div class="super">SUPER</div>
+      <div class="sf"><span>STRICT</span><span>FARMER</span></div>
+    </div>
+    <img id="heroL" class="hero l" alt="">
+    <img id="heroR" class="hero r" alt="">
+    <nav class="menuwrap"><img id="menuSheep" class="msheep" alt=""><div id="menu" class="menu"></div></nav>
+    <div class="lang"><button type="button" data-lang="de">DE</button><button type="button" data-lang="en">EN</button></div>
+    <div class="credit">Ludum Dare 23 · „Tiny World“ · 2012 — HTML5-Neuauflage · MIT · <a href="https://github.com/jjochum-code/super-strict-farmer" target="_blank" rel="noopener">GitHub</a></div>
+  </div>
+
+  <div id="overlay" class="overlay"></div>
+
+  <script src="js/i18n.js"></script>
+  <script src="js/data.js"></script>
+  <script src="js/pixel.js"></script>
+  <script src="js/audio.js"></script>
+  <script src="js/view.js"></script>
+  <script src="js/hud.js"></script>
+  <script src="js/ai.js"></script>
+  <script src="js/game.js"></script>
+  <script src="js/main.js"></script>
+</body>
+</html>
