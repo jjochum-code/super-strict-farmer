@@ -250,3 +250,53 @@ img, canvas { -webkit-user-drag: none; user-drag: none; -webkit-touch-callout: n
 .gchip img.ico { width: 15px; height: 15px; }
 .gtag { display: block; font-size: 12px; color: #8a5a00; font-weight: bold; margin-top: 2px; }
 .guide-ov #guideClose { align-self: center; min-width: 200px; }
+
+/* ---------- Essen am Rundenende (Panel) ---------- */
+.meal { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 6px; margin-top: 6px; padding: 3px 6px; border-radius: 4px; font-size: 13px; font-weight: bold; background: #e4f4dc; color: #2f5a1c; box-shadow: inset 0 0 0 1px rgba(47, 90, 28, .25); cursor: help; }
+.meal .ml { font-size: 11px; text-transform: uppercase; letter-spacing: .5px; opacity: .8; }
+.meal .mv { display: inline-flex; align-items: center; gap: 2px; }
+.meal img.ico { width: 15px; height: 15px; }
+.meal.grain { background: #fff4cc; color: #7a5a00; box-shadow: inset 0 0 0 1px rgba(122, 90, 0, .3); }
+.meal.vp { background: #ffe2c4; color: #8a3a00; box-shadow: inset 0 0 0 1px rgba(138, 58, 0, .35); }
+.meal.starve { background: #ffd6d2; color: #9e1a12; box-shadow: inset 0 0 0 2px #e0473a; animation: mealPulse 1s ease-in-out infinite; }
+.meal .ms { width: 100%; }
+@keyframes mealPulse { 50% { box-shadow: inset 0 0 0 2px #e0473a, 0 0 0 3px rgba(224, 71, 58, .3); } }
+.hint .warn, #hint .warn { color: #ffd0c8; font-weight: bold; white-space: nowrap; }
+
+/* ---------- Bilanz am Rundenende ---------- */
+.report { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); width: min(94%, 460px); background: var(--paper); border: 3px solid var(--navy); border-radius: 12px; box-shadow: 0 8px 0 rgba(29, 61, 92, .35); padding: 10px 12px 0; z-index: 6; cursor: pointer; outline: none; overflow: hidden; animation: repIn .3s cubic-bezier(.2, 1.4, .4, 1); }
+.report.out { animation: repOut .25s forwards; }
+@keyframes repIn { from { transform: translate(-50%, -40%) scale(.85); opacity: 0; } }
+@keyframes repOut { to { transform: translate(-50%, -60%) scale(.9); opacity: 0; } }
+.report h2 { margin: 0 0 8px; text-align: center; font-family: var(--display); color: var(--navy-d); font-size: 20px; }
+.rcols { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.rcol { background: #fff; border-radius: 8px; padding: 6px 8px; border-top: 4px solid var(--blue); }
+.rcol.red { border-top-color: var(--red); }
+.rcol h3 { margin: 0 0 4px; font-size: 15px; display: flex; align-items: center; gap: 5px; }
+.rrow { display: flex; justify-content: space-between; align-items: center; gap: 6px; font-size: 13px; padding: 2px 0; border-bottom: 1px dashed rgba(42, 89, 124, .15); }
+.rrow > span:last-child { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 2px 5px; }
+.rrow.net { border-bottom: 0; margin-top: 3px; padding-top: 4px; border-top: 2px solid rgba(42, 89, 124, .2); font-weight: bold; }
+.rrow i { opacity: .6; font-weight: normal; }
+.dl { display: inline-flex; align-items: center; gap: 1px; font-weight: bold; }
+.dl.up { color: #2f7a1c; } .dl.down { color: #b4261c; }
+.dl img.ico { width: 15px; height: 15px; }
+.rfoot { text-align: center; font-size: 12px; opacity: .65; margin: 8px 0 6px; }
+.rbar { height: 4px; margin: 0 -12px; background: rgba(42, 89, 124, .15); }
+.rbar i { display: block; height: 100%; background: var(--navy); transform-origin: left; animation: rbar linear forwards; }
+@keyframes rbar { from { transform: scaleX(1); } to { transform: scaleX(0); } }
+@media (max-width: 520px) { .rcols { grid-template-columns: 1fr; } .report { top: 46%; } }
+
+/* ---------- Farbunabhängige Spielerzeichen: Blau ●, Rot ✚ ---------- */
+.sym { display: inline-block; width: 14px; text-align: center; font-size: 12px; line-height: 1; }
+.blue .sym::before { content: "●"; color: var(--blue); }
+.red .sym::before { content: "✚"; color: var(--red); }
+.pname .dot { display: inline-grid; place-items: center; color: #fff; font-size: 9px; line-height: 1; }
+.panel.blue .pname .dot::before { content: "●"; }
+.panel.red .pname .dot::before { content: "✚"; }
+.who.blue::before { content: "● "; } .who.red::before { content: "✚ "; }
+
+/* ---------- Tastatur-Auswahl ---------- */
+#cv:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
+.whint { position: absolute; left: 50%; bottom: 10px; transform: translateX(-50%); background: rgba(29, 61, 92, .88); color: #fff; font-size: 13px; font-weight: bold; padding: 5px 10px; border-radius: 6px; pointer-events: none; opacity: 0; white-space: nowrap; }
+.whint.on { animation: whint 2.4s forwards; }
+@keyframes whint { 10%, 75% { opacity: 1; } 100% { opacity: 0; } }

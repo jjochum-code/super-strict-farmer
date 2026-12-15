@@ -21,6 +21,7 @@ SSF.hud = (() => {
       extra.appendChild(el('div', 'chip small', `${icon('sheep')}<b data-k="sheep">0</b>`)).title = SSF.t('sheep');
       extra.appendChild(el('div', 'chip small', `${icon('cattle')}<b data-k="cattle">0</b>`)).title = SSF.t('cattle');
       p.appendChild(extra);
+      const meal = el('div', 'meal'); meal.title = SSF.t('mealTip'); p.appendChild(meal);
       b.panel = p;
     }
   }
@@ -32,6 +33,61 @@ SSF.hud = (() => {
     }
     const set = (k, v) => { const n = b.panel.querySelector(`[data-k="${k}"]`); if (n && n.textContent !== String(v)) { n.textContent = v; bump(n.parentNode); } };
     set('folks', b.folkCount()); set('sheep', b.animals('sheep').length); set('cattle', b.animals('cattle').length);
+    updateMeal(b);
+  }
+  /* Vorschau aufs Essen am Rundenende – damit niemand überraschend verhungert */
+  const folkImg = (side) => `<img class="ico" src="${SSF.px.folkSprites[side].idle.toDataURL()}" alt="${SSF.t('farmers')}">`;
+  function updateMeal(b) {
+    const m = b.panel.querySelector('.meal'); if (!m) return;
+    const f = SSF.rules.forecast(b);
+    const parts = ['food', 'grain', 'vp'].filter((r) => f[r]).map((r) => `−${f[r]}${icon(r)}`);
+    let html = `<span class="ml">${SSF.t('meal')}</span><span class="mv">${f.need}×${folkImg(b.side)} → ${parts.join(' ') || '–'}</span>`;
+    if (f.starve) html += `<span class="ms">${SSF.t('mealStarve', { n: f.starve })}</span>`;
+    if (m.dataset.h !== html) { m.innerHTML = html; m.dataset.h = html; }
+    m.className = 'meal ' + f.status;
+  }
+  function hungerWarning(b) {
+    const f = SSF.rules.forecast(b);
+    if (f.status === 'ok' || f.status === 'grain') return '';
+    const key = f.starve ? 'warnStarve' : 'warnHunger';
+    return ` <span class="warn">${SSF.t(key, { n: f.need, f: b.res.food, s: f.starve })}</span>`;
+  }
+
+  /* ---------- Bilanz am Rundenende ---------- */
+  function roundReport(game, stats, net) {
+    const delta = (k, v) => `<span class="dl ${v > 0 ? 'up' : 'down'}">${v > 0 ? '+' : '−'}${Math.abs(v)}${k === 'folks' ? folkImg(0) : icon(k)}</span>`;
+    const col = (b) => {
+      const s = stats[b.side], n = net[b.side], rows = [];
+      if (s.harvest) rows.push([SSF.t('repHarvest'), delta('grain', s.harvest)]);
+      const eat = ['food', 'grain', 'vp'].filter((r) => s.eat[r]).map((r) => delta(r, -s.eat[r])).join(' ');
+      if (eat) rows.push([SSF.t('repEat'), eat]);
+      if (s.starved) rows.push([SSF.t('repStarved'), `<span class="dl down">${s.starved}×${folkImg(b.side)}</span>`]);
+      if (s.born) rows.push([SSF.t('repBorn'), `<span class="dl up">+1${folkImg(b.side)}</span>`]);
+      const nk = ['wood', 'stone', 'grain', 'food', 'vp', 'sheep', 'cattle', 'folks'].filter((k) => n[k]);
+      const netHtml = nk.length ? nk.map((k) => delta(k, n[k]).replace(folkImg(0), folkImg(b.side))).join(' ') : `<i>${SSF.t('repNothing')}</i>`;
+      return `<div class="rcol ${SSF.COLORS[b.side].css}"><h3><span class="sym"></span>${playerName(game, b)}</h3>
+        ${rows.map(([k, v]) => `<div class="rrow"><span>${k}</span><span>${v}</span></div>`).join('')}
+        <div class="rrow net"><span>${SSF.t('repNet')}</span><span>${netHtml}</span></div></div>`;
+    };
+    const r = el('div', 'report', `<h2>${SSF.t('report', { r: game.round })}</h2><div class="rcols">${game.boards.map(col).join('')}</div>
+      <div class="rfoot">${SSF.t('repAuto')}</div><div class="rbar"><i></i></div>`);
+    r.tabIndex = -1;
+    $('#stage').appendChild(r); r.focus({ preventScroll: true });
+    const AUTO = 9000 / SSF.speed;
+    r.querySelector('.rbar i').style.animationDuration = AUTO + 'ms';
+    return new Promise((res) => {
+      let done = false;
+      const end = () => {
+        if (done) return; done = true;
+        clearInterval(iv); clearTimeout(to); window.removeEventListener('keydown', key, true);
+        r.classList.add('out'); setTimeout(() => r.remove(), 250); SSF.sfx.play('toc'); res();
+      };
+      const key = (e) => { if ($('#overlay').classList.contains('show') || ['Shift', 'Control', 'Alt', 'Meta', 'Tab'].includes(e.key)) return; e.preventDefault(); e.stopPropagation(); end(); };
+      const to = setTimeout(end, AUTO);
+      const iv = setInterval(() => { if (!game.alive) end(); }, 200);
+      r.addEventListener('pointerup', end);
+      window.addEventListener('keydown', key, true);
+    });
   }
   function bump(n) { n.classList.remove('bump'); void n.offsetWidth; n.classList.add('bump'); }
   function setActive(side) { for (const s of [0, 1]) $('#panel' + s).classList.toggle('active', s === side); }
@@ -217,5 +273,5 @@ SSF.hud = (() => {
     $('#stage').appendChild(t); setTimeout(() => t.remove(), 2200);
   }
 
-  return { buildPanels, updatePanel, setActive, resTarget, center, renderCards, cardEl, setStatus, showInfo, restoreHint, showSpaceHint, showCardHint, hideTip, setRound, fly, overlay, closeOverlay, showRules, showFinal, showResult, playerName, toast, icon };
+  return { buildPanels, updatePanel, hungerWarning, roundReport, setActive, resTarget, center, renderCards, cardEl, setStatus, showInfo, restoreHint, showSpaceHint, showCardHint, hideTip, setRound, fly, overlay, closeOverlay, showRules, showFinal, showResult, playerName, toast, icon };
 })();

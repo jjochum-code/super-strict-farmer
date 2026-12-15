@@ -155,12 +155,114 @@ SSF.view = (() => {
   }
 
   /* ---------- Entitäten ---------- */
+  /* ---------- Leben auf der Insel ---------- */
+  function ownerFlag(x, y, side) {
+    const c = SSF.COLORS[side];
+    ctx.fillStyle = c.main; ctx.fillRect(x, y, 5, 4); ctx.fillStyle = c.dark; ctx.fillRect(x, y + 3, 5, 1);
+    ctx.fillStyle = '#ffffff';
+    if (side) { ctx.fillRect(x + 2, y, 1, 3); ctx.fillRect(x + 1, y + 1, 3, 1); } else ctx.fillRect(x + 2, y + 1, 1, 1);
+  }
+  /* Bauern-Pose aus Zustand und Tätigkeit wählen */
+  const TASK_POSE = { forest: ['chop1', 'chop2', 230], quarry: ['ham1', 'ham2', 200], workshop: ['ham1', 'ham2', 170], crane: ['ham1', 'ham2', 170],
+    plough: ['chop1', 'chop2', 320], fishing: ['fish1', 'fish2', 700], flag: ['flag1', 'flag2', 180], market: ['waveA', 'waveB', 260],
+    granary: ['ham1', 'ham2', 300], watermill: ['ham1', 'ham2', 300], bridge: ['ham1', 'ham2', 300], school: ['think', 'blink', 900],
+    bakery: ['ham1', 'ham2', 260], church: ['cheer', 'idle', 600], slaughterhouse: ['chop1', 'chop2', 260], restaurant: ['waveA', 'waveB', 300], fireplace: ['ham1', 'ham2', 260] };
+  function folkFrame(e, t) {
+    const sd = e.seed || 0;
+    if (e.moving) return e.pz < -4 ? 'jump' : (Math.floor(t / 90) % 2 ? 'walk' : 'idle');
+    if (e.mood === 'happy') return Math.floor(t / 200 + sd) % 2 ? 'cheer' : 'jump';
+    if (e.mood === 'sad') return 'idle';
+    if (e.bornAt !== undefined && world.now - e.bornAt < 1100) return Math.floor(t / 160) % 2 ? 'cheer' : 'waveA';
+    if (e.working) { const p = TASK_POSE[e.task] || TASK_POSE.granary; return p[Math.floor(t / p[2] + sd) % 2]; }
+    if (world.turnFolk === e) return 'think';
+    // Leerlauf: blinzeln und ab und zu winken
+    const c = (t + sd * 1000) % 9000;
+    if (c < 1100 && sd % 3 < 1.2) return Math.floor(c / 180) % 2 ? 'waveB' : 'waveA';
+    return (t + sd * 777) % 3200 < 140 ? 'blink' : 'idle';
+  }
+  function drawThought(x, y, t) {
+    const k = Math.floor(t / 400) % 3;
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(x, y + 4, 1, 1); if (k > 0) ctx.fillRect(x + 1, y + 1, 2, 2);
+    if (k > 1) { P.fillEllipse(ctx, x + 5, y - 3, 4, 3, '#ffffff'); ctx.fillStyle = '#2a597c'; ctx.fillRect(x + 3, y - 3, 1, 1); ctx.fillRect(x + 5, y - 3, 1, 1); ctx.fillRect(x + 7, y - 3, 1, 1); }
+  }
+  /* Wasserrad der Mühle */
+  function drawWheel(cx, cy, t) {
+    const a = t / 650;
+    P.fillCircle(ctx, cx, cy, 8, '#3a2008'); P.fillCircle(ctx, cx, cy, 6, '#7a4a1c');
+    for (let k = 0; k < 4; k++) {
+      const q = a + k * Math.PI / 4, dx = Math.cos(q) * 6, dy = Math.sin(q) * 6;
+      P.line(ctx, cx - dx, cy - dy, cx + dx, cy + dy, '#3a2008');
+    }
+    ctx.fillStyle = '#5a3410';
+    for (let k = 0; k < 8; k++) { const q = a + k * Math.PI / 4; ctx.fillRect(Math.round(cx + Math.cos(q) * 8) - 1, Math.round(cy + Math.sin(q) * 8) - 1, 2, 2); }
+    P.fillCircle(ctx, cx, cy, 2, '#3a2008'); ctx.fillStyle = '#c89050'; ctx.fillRect(cx, cy, 1, 1);
+    ctx.fillStyle = '#ffffff';
+    for (let k = 0; k < 4; k++) { const ph = (t / 300 + k * 0.37) % 1; ctx.fillRect(cx - 5 + k * 3, Math.round(cy + 8 - ph * 4), 1, 1); }
+  }
+  /* Wasserfall: fallende helle Schlieren */
+  function drawWaterfall(t) {
+    const wf = pos(RIVER[0][0], RIVER[0][1]), x0 = Math.round(wf.x), y0 = Math.round(wf.y) - 28;
+    ctx.fillStyle = '#e8f4ff';
+    for (let k = 0; k < 5; k++) { const ph = (t / 520 + k * 0.21) % 1; ctx.fillRect(x0 - 2 + (k * 2) % 5, y0 + Math.round(ph * 26), 1, 3); }
+    const sp = Math.floor(t / 160) % 3;
+    ctx.fillRect(x0 - 4 - sp, Math.round(wf.y) - 1, 1, 1); ctx.fillRect(x0 + 4 + sp, Math.round(wf.y) - 2, 1, 1);
+  }
+  const FISH = [P.fromMap(['k.ooo.', 'kooooo', 'k.ooo.'], { o: '#ff9a3a', k: '#d4661a' }), P.fromMap(['.ooo.k', 'oooook', '.ooo.k'], { o: '#ff9a3a', k: '#d4661a' })];
+  const BIRD = [P.fromMap(['k...k', '.k.k.', '..k..'], { k: '#24405e' }), P.fromMap(['.....', 'kk.kk', '..k..'], { k: '#24405e' })];
+  const SMOKE = { house: [6, -19], bakery: [6, -28], restaurant: [6, -24] };
+  const water = () => { const l = []; for (let gx = 0; gx < C.XMAX; gx++) for (let gy = 0; gy < C.YMAX; gy++) if (tileType[gx][gy] === 'water') l.push([gx, gy]); return l; };
+  let waterTiles = null;
+  function ambient(dt) {
+    const A = world.amb, now = world.now, R = Math.random;
+    if (!A.smoke || now > A.smoke) {
+      A.smoke = now + 380;
+      for (const e of world.ents) {
+        if (e.kind !== 'building' || !SMOKE[e.type] || (e.spawn !== undefined && e.spawn < 1) || R() < 0.35) continue;
+        const p = pos(e.px, e.py), d = SMOKE[e.type];
+        world.parts.push({ x: Math.round(p.x) + d[0], y: Math.round(p.y) + d[1], vx: 0.05 + R() * 0.07, vy: -0.16 - R() * 0.1, g: 0.0008, age: 0, life: 60 + R() * 40, color: R() < 0.5 ? '#f4f7fa' : '#d8e0e8', fade: true, size: R() < 0.5 ? 3 : 2 });
+      }
+    }
+    if (!A.fish) A.fish = now + 2500;
+    if (now > A.fish) {
+      A.fish = now + 2200 + R() * 4500;
+      waterTiles = waterTiles || water();
+      const [gx, gy] = waterTiles[(R() * waterTiles.length) | 0], p = pos(gx - 0.2 - R() * 0.6, gy - 0.2 - R() * 0.6);
+      const dir = R() < 0.5 ? -1 : 1, splash = (x, y) => { for (let i = 0; i < 6; i++) world.parts.push({ x: x + (R() - 0.5) * 4, y, vx: (R() - 0.5) * 0.7, vy: -0.4 - R() * 0.5, g: 0.04, age: 0, life: 18 + R() * 10, color: R() < 0.5 ? '#ffffff' : '#bfe0ff', fade: true }); };
+      splash(p.x, p.y);
+      world.parts.push({ x: p.x, y: p.y, vx: dir * 0.32, vy: -1.15, g: 0.058, age: 0, life: 40, img: FISH[dir > 0 ? 1 : 0], end: (q) => splash(q.x, q.y + 2) });
+    }
+    if (!A.bird) A.bird = now + 4000;
+    if (now > A.bird) {
+      A.bird = now + 9000 + R() * 12000;
+      const dir = R() < 0.5 ? 1 : -1, y = 20 + R() * 120, n = 1 + ((R() * 3) | 0);
+      for (let i = 0; i < n; i++) world.birds.push({ x: dir > 0 ? -20 - i * 12 : 660 + i * 12, y: y + i * 7 - (i % 2) * 10, vx: dir * (0.5 + R() * 0.15), ph: R() * 10 });
+    }
+    const f = dt / 16.67;
+    for (let i = world.birds.length - 1; i >= 0; i--) {
+      const b = world.birds[i]; b.x += b.vx * f; b.y += Math.sin(now / 600 + b.ph) * 0.08 * f;
+      if (b.x < -60 || b.x > 720) world.birds.splice(i, 1);
+    }
+  }
+  /* Vögel und Schmetterlinge (über allem außer den Markierungen) */
+  const FLUTTER = [[5.6, 3.2, '#ffffff'], [9.2, 4.4, '#ffe066'], [7.0, 9.6, '#ffb0d8'], [1.4, 5.2, '#ffffff']];
+  function drawCritters(t) {
+    for (const b of world.birds) ctx.drawImage(BIRD[Math.floor(t / 180 + b.ph) % 2], Math.round(b.x) - 2, Math.round(b.y) - 1);
+    FLUTTER.forEach(([bx, by, col], i) => {
+      const u = bx + Math.sin(t / 2100 + i * 2) * 0.7, v = by + Math.sin(t / 1700 + i) * 0.6, p = pos(u, v);
+      const x = Math.round(p.x), y = Math.round(p.y - 7 - Math.abs(Math.sin(t / 260 + i)) * 4), open = Math.floor(t / 110 + i) % 2;
+      ctx.fillStyle = col;
+      if (open) { ctx.fillRect(x - 2, y, 2, 2); ctx.fillRect(x + 1, y, 2, 2); } else { ctx.fillRect(x - 1, y - 1, 1, 2); ctx.fillRect(x + 1, y - 1, 1, 2); }
+      ctx.fillStyle = '#3a2a20'; ctx.fillRect(x, y, 1, 2);
+    });
+  }
+
   function addEnt(e) { e.pz = e.pz || 0; world.ents.push(e); return e; }
   function removeEnt(e) { const i = world.ents.indexOf(e); if (i >= 0) world.ents.splice(i, 1); }
   function addGround(e) { world.ground.push(e); return e; }
 
   function initDecor() {
-    world.ents = []; world.ground = []; world.parts = [];
+    world.ents = []; world.ground = []; world.parts = []; world.birds = []; world.amb = {};
     const A = Object.fromEntries(SSF.ACTIONS.map((a) => [a.type, a]));
     const tree = (px, py, k) => addEnt({ kind: 'decor', img: P.deco[k ? 'tree2' : 'tree'], ax: 11, ay: 26, px, py });
     A.forest.squares.forEach((id, i) => {
@@ -171,7 +273,7 @@ SSF.view = (() => {
     [[0.1, 2.9], [3.2, 0.1], [1.6, 2.2], [2.7, 1.9]].forEach(([px, py]) => addEnt({ kind: 'decor', img: P.deco.rock, ax: 7, ay: 9, px, py }));
     const st = (img, px, py, ax = 32, ay = 56) => addEnt({ kind: 'decor', img: P.deco[img], ax, ay, px, py });
     st('granary', 4.1, 0.05, 16, 60); st('hay', 5.4, 0.5, 12, 10);
-    st('mill', 4.0, 2.1); st('workshop', 2.3, 2.9); st('market', 3.4, 5.3); st('school', 10.4, 6.3);
+    st('mill', 4.0, 2.1).wheel = [12, -6]; st('workshop', 2.3, 2.9); st('market', 3.4, 5.3); st('school', 10.4, 6.3);
     st('hut', 8.3, 7.6, 12, 20); st('rack', 9.9, 7.0, 12, 14);
     addEnt({ kind: 'decor', img: P.deco.plough, ax: 12, ay: 12, px: 4.5, py: 6.7 });
     addEnt({ kind: 'flag', px: 8.0, py: 6.9 });
@@ -216,29 +318,26 @@ SSF.view = (() => {
     // Besitzer-Pflock
     const c = pos(f.sq.x, f.sq.y);
     ctx.fillStyle = '#6b4220'; ctx.fillRect(c.x - 1, c.y - 9, 1, 8);
-    ctx.fillStyle = SSF.COLORS[f.owner].main; ctx.fillRect(c.x, c.y - 9, 3, 2);
+    ownerFlag(c.x, c.y - 10, f.owner);
   }
 
   function drawEnt(e, t) {
     const p = pos(e.px, e.py), x = Math.round(p.x), y = Math.round(p.y + e.pz);
     switch (e.kind) {
-      case 'decor': ctx.drawImage(e.img, x - e.ax, y - e.ay); break;
+      case 'decor': ctx.drawImage(e.img, x - e.ax, y - e.ay); if (e.wheel) drawWheel(x + e.wheel[0], y + e.wheel[1], t); break;
       case 'building': {
         const img = P.buildings[e.type];
         const s = e.spawn === undefined ? 1 : e.spawn;
         if (s >= 1) ctx.drawImage(img, x - 20, y - 50);
         else if (s > 0) { const h = Math.max(1, Math.round(56 * s)); ctx.drawImage(img, 0, 0, 40, 56, x - 20, y - 50 + 56 - h, 40, h); }
         ctx.fillStyle = '#6b4220'; ctx.fillRect(x + 12, y - 12, 1, 10);
-        ctx.fillStyle = SSF.COLORS[e.owner].main; ctx.fillRect(x + 13, y - 12, 4, 3); ctx.fillStyle = SSF.COLORS[e.owner].dark; ctx.fillRect(x + 13, y - 10, 4, 1);
+        ownerFlag(x + 13, y - 12, e.owner);
         break;
       }
       case 'folk': {
         if (e.alpha === 0) break;
         ctx.fillStyle = 'rgba(20,40,60,0.22)'; ctx.fillRect(Math.round(p.x) - 4, Math.round(p.y) - 1, 8, 2);
-        let frame = 'idle';
-        if (e.working) frame = (Math.floor(t / 160) % 2) ? 'work' : 'idle';
-        if (e.moving) frame = (Math.floor(t / 90) % 2) ? 'walk' : 'idle';
-        if (e.mood === 'happy') frame = 'work';
+        const frame = folkFrame(e, t);
         let yy = y;
         if (e.mood === 'happy') yy -= Math.round(Math.abs(Math.sin(t / 140 + e.seed)) * 6);
         const img = P.folkSprites[e.side][frame];
@@ -247,8 +346,9 @@ SSF.view = (() => {
         ctx.translate(x, yy);
         if (e.flip) ctx.scale(-1, 1);
         if (sc !== 1) ctx.scale(sc, sc);
-        ctx.drawImage(img, -4, -12); ctx.restore();
+        ctx.drawImage(img, -7, -16); ctx.restore();
         if (e.mood === 'sad' && Math.floor(t / 300) % 2) { ctx.fillStyle = '#6cc0f2'; ctx.fillRect(x - 3, yy - 7, 1, 2); ctx.fillRect(x + 2, yy - 6, 1, 2); }
+        if (frame === 'think' && !e.moving) drawThought(x + (e.flip ? -7 : 5), yy - 16, t);
         break;
       }
       case 'animal': {
@@ -262,7 +362,10 @@ SSF.view = (() => {
         if (world.flagSide !== null) {
           const c = SSF.COLORS[world.flagSide], w = Math.floor(t / 180) % 2;
           ctx.fillStyle = c.main; ctx.fillRect(x + 1, y - 25, 9, 6); ctx.fillRect(x + 10, y - 24 + w, 2, 5);
-          ctx.fillStyle = c.dark; ctx.fillRect(x + 1, y - 20, 9, 1); ctx.fillRect(x + 4 + w, y - 23, 2, 2);
+          ctx.fillStyle = c.dark; ctx.fillRect(x + 1, y - 20, 9, 1);
+          ctx.fillStyle = '#ffffff';
+          if (world.flagSide) { ctx.fillRect(x + 4 + w, y - 24, 1, 4); ctx.fillRect(x + 3 + w, y - 23, 3, 2); ctx.fillRect(x + 3 + w, y - 23, 3, 1); }
+          else { ctx.fillRect(x + 4 + w, y - 23, 2, 2); ctx.fillRect(x + 3 + w, y - 22, 4, 1); ctx.fillRect(x + 4 + w, y - 24, 2, 1); ctx.fillRect(x + 4 + w, y - 21, 2, 1); }
         }
         break;
       }
@@ -289,6 +392,8 @@ SSF.view = (() => {
       P.fillCircle(ctx, cx, cy, r, col.main);
       P.fillCircle(ctx, cx, cy, r - 1, '#ffffff');
       P.fillCircle(ctx, cx, cy, Math.max(1, r - 3), on ? col.main : col.dark);
+      if (z.side === 1) { ctx.fillStyle = '#ffffff'; ctx.fillRect(cx - 1, cy - 2, 2, 4); ctx.fillRect(cx - 2, cy - 1, 4, 2); }
+      else { ctx.fillStyle = '#ffffff'; ctx.fillRect(cx - 1, cy - 1, 2, 2); }
       if (on) {
         const by = Math.round(p.y - 24 - Math.abs(Math.sin(t / 200)) * 4);
         P.fillPoly(ctx, [[cx - 7, by - 3], [cx + 7, by - 3], [cx, by + 7]], '#ffffff');
@@ -345,11 +450,13 @@ SSF.view = (() => {
     const cam = world.cam, z = cam.z, bob = world.isleY + Math.sin(t / 1400) * 1.2;
     ctx.setTransform(z, 0, 0, z, Math.round(V.w / 2 - cam.x * z + shake), Math.round(V.h / 2 + (bob - cam.y) * z));
     ctx.drawImage(terrain, 0, 0);
+    drawWaterfall(t);
     drawWaterGlints(t);
     for (const g of world.ground) drawField(g, t);
     drawZones(t);
     const list = world.ents.slice().sort((a, b) => sortKey(a) - sortKey(b));
     for (const e of list) drawEnt(e, t);
+    drawCritters(t);
     drawCounters();
     drawZoneMarkers(t);
     drawTurnMarker(t);
@@ -397,8 +504,9 @@ SSF.view = (() => {
     const f = dt / 16.67;
     for (let i = world.parts.length - 1; i >= 0; i--) {
       const q = world.parts[i]; q.age += f; q.x += q.vx * f; q.y += q.vy * f; q.vy += q.g * f;
-      if (q.age >= q.life) world.parts.splice(i, 1);
+      if (q.age >= q.life) { world.parts.splice(i, 1); if (q.end) q.end(q); }
     }
+    ambient(dt);
     if (world.shake > 0) world.shake = Math.max(0, world.shake - 0.4 * f);
     // Tiere grasen umher
     for (const e of world.ents) {

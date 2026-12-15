@@ -69,8 +69,19 @@ SSF.GUIDE = {
       </ul>
       <h4>Zoom</h4>
       <ul>
-        <li>Mausrad, Doppelklick, zwei Finger oder die Buttons <b>+</b> und <b>−</b> an der Insel.</li>
-        <li>Ist hineingezoomt, verschiebst du die Insel durch Ziehen. <b>⤢</b> zeigt wieder die ganze Insel.</li>
+        <li><b>Strg + Mausrad</b> (oder Trackpad-Pinch), Doppelklick, zwei Finger oder die Buttons <b>+</b> und <b>−</b> an der Insel. Ohne Strg scrollt das Mausrad ganz normal die Seite.</li>
+        <li>Ist hineingezoomt, verschiebst du die Insel durch Ziehen oder mit dem Mausrad. <b>⤢</b> zeigt wieder die ganze Insel.</li>
+      </ul>
+      <h4>Tastatur</h4>
+      <ul>
+        <li><b>Pfeiltasten</b> wählen einen Aktionsplatz, <b>Enter</b> bestätigt. Beim Bauen wechseln die Pfeiltasten zwischen den Karten.</li>
+        <li><b>+</b> / <b>−</b> zoomen, <b>0</b> zeigt die ganze Insel, <b>Esc</b> schließt Fenster.</li>
+      </ul>
+      <h4>Hilfen</h4>
+      <ul>
+        <li>Unten im Spielerpanel steht, was deine Bauern am <b>Rundenende</b> essen werden. Gelb heißt: es wird Getreide gegessen, orange: Siegpunkte, rot: jemand verhungert.</li>
+        <li>Nach jeder Runde zeigt eine <b>Bilanz</b>, was geerntet, gegessen und dazugewonnen wurde.</li>
+        <li>Blau trägt das Zeichen <b>●</b>, Rot das Zeichen <b>✚</b> – auf Ringen, Wimpeln, Fahne und Panels. Rote Bauern tragen Hosenträger.</li>
       </ul>
       <h4>Oben rechts</h4>
       <p><b>?</b> Kurzregeln · <b>♪</b> Ton an/aus · <b>☰</b> zurück zum Hauptmenü. Die Sprache stellst du im Startbildschirm um.</p>`,
@@ -152,8 +163,19 @@ SSF.GUIDE = {
       </ul>
       <h4>Zoom</h4>
       <ul>
-        <li>Mouse wheel, double click, two fingers or the <b>+</b> and <b>−</b> buttons next to the island.</li>
-        <li>When zoomed in, drag to move the island. <b>⤢</b> shows the whole island again.</li>
+        <li><b>Ctrl + mouse wheel</b> (or trackpad pinch), double click, two fingers or the <b>+</b> and <b>−</b> buttons next to the island. Without Ctrl the wheel scrolls the page as usual.</li>
+        <li>When zoomed in, drag or use the wheel to move the island. <b>⤢</b> shows the whole island again.</li>
+      </ul>
+      <h4>Keyboard</h4>
+      <ul>
+        <li><b>Arrow keys</b> choose an action space, <b>Enter</b> confirms. When building, the arrow keys switch between cards.</li>
+        <li><b>+</b> / <b>−</b> zoom, <b>0</b> shows the whole island, <b>Esc</b> closes windows.</li>
+      </ul>
+      <h4>Helpers</h4>
+      <ul>
+        <li>At the bottom of your player panel you see what your farmers will eat at the <b>end of the round</b>. Yellow means grain will be eaten, orange victory points, red: someone starves.</li>
+        <li>After every round a <b>summary</b> shows what was harvested, eaten and gained.</li>
+        <li>Blue carries the sign <b>●</b>, red the sign <b>✚</b> – on rings, pennants, the flag and the panels. Red farmers wear braces.</li>
       </ul>
       <h4>Top right</h4>
       <p><b>?</b> short rules · <b>♪</b> sound on/off · <b>☰</b> back to the main menu. Change the language on the title screen.</p>`,

@@ -127,6 +127,7 @@ SSF.main = (() => {
   }
 
   function onDown(e) {
+    SSF.kbMode = false;
     if (e.pointerType === 'mouse' && e.button !== 0) return;
     try { cvEl().setPointerCapture(e.pointerId); } catch (_) { /* synthetische Zeiger */ }
     ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY, x0: e.clientX, y0: e.clientY });
@@ -160,10 +161,77 @@ SSF.main = (() => {
     if (e.type === 'pointerup' && gesture && !gesture.moved && ptrs.size === 0) tapAt(e.clientX, e.clientY, e.pointerType !== 'mouse');
     if (ptrs.size === 0) { gesture = null; if (e.pointerType === 'mouse') hoverAt(e.clientX, e.clientY); }
   }
+  /* Mausrad: Zoom nur mit Strg (Trackpad-Pinch meldet sich ebenfalls mit ctrlKey). Ist hineingezoomt,
+     verschiebt das Rad bzw. Zwei-Finger-Wischen die Insel; sonst scrollt die Seite ganz normal. */
+  let wheelHintAt = 0;
   function onWheel(e) {
-    e.preventDefault();
-    const f = Math.exp(-Math.max(-60, Math.min(60, e.deltaY)) * (e.ctrlKey ? 0.012 : 0.004));
-    zoomBy(f, e.clientX, e.clientY);
+    if (e.ctrlKey || e.metaKey) {
+      e.preventDefault();
+      const f = Math.exp(-Math.max(-60, Math.min(60, e.deltaY)) * 0.012);
+      zoomBy(f, e.clientX, e.clientY); return;
+    }
+    if (V().world.cam.z > 1.01) {
+      e.preventDefault();
+      const k = e.deltaMode === 1 ? 16 : 1;
+      V().panBy(-e.deltaX * k, -e.deltaY * k); SSF.hud.hideTip(); return;
+    }
+    if (performance.now() - wheelHintAt > 4000) { wheelHintAt = performance.now(); wheelHint(); }
+  }
+  function wheelHint() {
+    const w = $('.cvwrap'); let h = w.querySelector('.whint');
+    if (!h) { h = document.createElement('div'); h.className = 'whint'; w.appendChild(h); }
+    h.textContent = SSF.t('wheelHint'); h.classList.remove('on'); void h.offsetWidth; h.classList.add('on');
+  }
+
+  /* ---------- Tastatur ---------- */
+  function kbPickMove(dir) {
+    const list = game.pick.spaces, w = V().world;
+    const pt = (sp) => V().clientFromIso(sp.px, sp.py, 10);
+    let cur = list.includes(w.hover) ? w.hover : null, next = null;
+    if (!cur) {
+      const r = cvEl().getBoundingClientRect(), c = { x: r.left + r.width / 2, y: r.top + r.height / 2 };
+      next = list.slice().sort((a, b) => Math.hypot(pt(a).x - c.x, pt(a).y - c.y) - Math.hypot(pt(b).x - c.x, pt(b).y - c.y))[0];
+    } else {
+      const c = pt(cur); let best = Infinity;
+      for (const sp of list) {
+        if (sp === cur) continue;
+        const p = pt(sp), dx = p.x - c.x, dy = p.y - c.y;
+        const along = dx * dir[0] + dy * dir[1], perp = Math.abs(dx * dir[1] - dy * dir[0]);
+        if (along <= 2) continue;
+        const sc = along + perp * 2.2;
+        if (sc < best) { best = sc; next = sp; }
+      }
+    }
+    if (!next) return;
+    w.hover = next; SSF.sfx.play('toc');
+    SSF.hud.showSpaceHint(next, SSF.t('kbHint'));
+  }
+  function onKey(e) {
+    if (e.defaultPrevented || e.altKey || e.ctrlKey || e.metaKey) return;
+    const ov = $('#overlay').classList.contains('show');
+    if (e.key === 'Escape' && ov && $('#overlay').classList.contains('rules-ov')) { SSF.hud.closeOverlay(); return; }
+    if (ov || !game || $('#title').classList.contains('show')) return;
+    const DIRS = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] };
+    const ae = document.activeElement, free = !ae || ae === document.body || ae === cvEl();
+    if (DIRS[e.key] || e.key === 'Enter') SSF.kbMode = true;
+    if (game.pick && DIRS[e.key]) { e.preventDefault(); kbPickMove(DIRS[e.key]); return; }
+    if (game.pick && (e.key === 'Enter' || e.key === ' ') && free) {
+      e.preventDefault();
+      const w = V().world;
+      if (game.pick.spaces.includes(w.hover)) { const sp = w.hover; SSF.hud.hideTip(); game.resolvePick(sp); } else kbPickMove([1, 0]);
+      return;
+    }
+    if (game.cardPick && DIRS[e.key]) {
+      e.preventDefault();
+      const cards = [...document.querySelectorAll('#cards .card:not(:disabled)')]; if (!cards.length) return;
+      const i = cards.indexOf(ae), d = DIRS[e.key][0] || DIRS[e.key][1];
+      cards[i < 0 ? 0 : (i + d + cards.length) % cards.length].focus();
+      return;
+    }
+    if (ae && ae.tagName === 'BUTTON' && (e.key === 'Enter' || e.key === ' ')) return;
+    if (e.key === '+' || e.key === '=') zoomBy(1.5);
+    else if (e.key === '-' || e.key === '_') zoomBy(1 / 1.5);
+    else if (e.key === '0') { V().resetCam(); setTouchAction(); SSF.hud.hideTip(); }
   }
 
   function onCard(e) {
@@ -212,7 +280,7 @@ SSF.main = (() => {
     window.addEventListener('resize', fit);
     window.addEventListener('orientationchange', () => setTimeout(fit, 200));
     new ResizeObserver(fit).observe($('#cards'));
-    window.addEventListener('keydown', (e) => { if (e.key === 'Escape' && $('#overlay').classList.contains('rules-ov')) SSF.hud.closeOverlay(); });
+    window.addEventListener('keydown', onKey);
     fit();
     $('#title').classList.add('show', 'intro');
   }

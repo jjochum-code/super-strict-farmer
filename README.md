@@ -21,8 +21,12 @@ Diese Neuauflage holt das Spiel zurück:
 - **1 Spieler** gegen die KI in drei Stufen (Leicht, Normal, Schwer) oder **2 Spieler** an einem Gerät
 - **Responsiv:** Desktop, Tablet und Handy, im Hoch- und Querformat
 - **Infoboxen:** Überfahren (oder einmal Antippen) zeigt zu jedem Platz und jeder Karte, was es gerade gibt: was dort liegt, was jede Runde dazukommt, was man zahlt und bekommt, und wer den Platz besetzt
-- **Zoom:** Mausrad, Doppelklick, zwei Finger oder die Buttons +/−; ist hineingezoomt, verschiebt man die Insel per Ziehen
-- **Maus und Touch:** Klicken bzw. ein zweites Tippen bestätigt die Wahl
+- **Zoom:** Strg + Mausrad, Trackpad-Pinch, Doppelklick, zwei Finger oder die Buttons +/−; ist hineingezoomt, verschiebt man die Insel per Ziehen oder Mausrad. Ohne Strg scrollt das Mausrad die Seite
+- **Maus, Touch und Tastatur:** Klicken bzw. ein zweites Tippen bestätigt die Wahl; mit Pfeiltasten und Enter geht es ganz ohne Maus
+- **Hungerwarnung:** Jedes Spielerpanel zeigt, was die Bauern am Rundenende essen werden, und warnt rechtzeitig, bevor jemand verhungert
+- **Rundenbilanz:** Nach jeder Runde eine kurze Übersicht pro Spieler mit Ernte, Essen, Verhungerten, neuen Bauern und allen Änderungen der Runde
+- **Lebendige Insel:** Bauern hacken Holz, hämmern, angeln, schwenken die Fahne, winken und denken nach; Rauch steigt aus den Schornsteinen, das Mühlrad dreht sich, Fische springen, Vögel und Schmetterlinge ziehen vorbei
+- **Farbunabhängig:** Blau trägt ●, Rot ✚ – auf Ringen, Wimpeln, Fahne und Panels
 - **Ausführliche Anleitung** im Startmenü: Ablauf einer Runde, alle Aktionsplätze und Gebäude mit Kosten und Ertrag, Felder und Tiere, Wertung, Bedienung und Tipps
 - **Deutsch und Englisch**, auswählbar im Titelbildschirm
 - Soundeffekte, die sich abschalten lassen; die Einstellung wird gespeichert
@@ -52,6 +56,7 @@ index.html        Seite und Layout
 css/style.css     responsives Design
 js/i18n.js        Texte Deutsch/Englisch
 js/data.js        Spieldaten aus dem Original (Aktionsplätze, Gebäude, Karten)
+js/rules.js       reine Regelberechnungen (Essen, Endwertung, Gleichstand)
 js/pixel.js       Pixel-Art-Sprites, prozedural gezeichnet
 js/audio.js       Soundeffekte per WebAudio
 js/view.js        Canvas-Renderer der Iso-Insel, Animationen
@@ -60,8 +65,19 @@ js/guide.js       ausführliche Anleitung (Menüpunkt im Startbildschirm)
 js/ai.js          Computergegner
 js/game.js        Regeln und Spielablauf
 js/main.js        Start, Titelbildschirm, Eingabe
+tests/            automatische Tests der Spiellogik (Node, ohne Abhängigkeiten)
 docs/             Screenshot für diese Seite
 ```
+
+## Tests
+
+Die Spiellogik läuft in den Tests ohne Browser; Grafik und Oberfläche werden durch Platzhalter ersetzt. Geprüft werden Start, Auffüllen, Pflügen und Säen, Markt, Platz für Tiere, Bauen, Rundenende mit Ernte, Essen und Verhungern, Endwertung und Gleichstand – und mehrere komplette Partien KI gegen KI. Bei jedem Push laufen sie auch auf GitHub.
+
+```bash
+npm test
+```
+
+(oder ohne npm: `node --test 'tests/*.test.js'`, Node 20 oder neuer)
 
 ## Unterschiede zum Original
 

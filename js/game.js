@@ -192,12 +192,14 @@ SSF.Game = (() => {
     /* ----- Bauern ----- */
     addFolk(board, house) {
       const f = V().addEnt({ kind: 'folk', side: board.side, board, house, px: house.px + 0.5, py: house.py + 0.5, scale: 0, seed: Math.random() * 10 });
+      f.bornAt = V().world.now;
       board.folks.push(f); board.allFolks.push(f);
       V().tween(400, (k) => { f.scale = V().ease.out(k); }).then(() => { f.scale = 1; });
       V().sparks(f.px, f.py, 16, 0.6); SSF.sfx.play('birth');
       H().updatePanel(board);
       return f;
     }
+    snapshot(b) { return { ...b.res, sheep: b.animals('sheep').length, cattle: b.animals('cattle').length, folks: b.folkCount() }; }
     homePos(f) { return { x: f.house.px + 0.5, y: f.house.py + 0.5 }; }
 
     /* ================= Ablauf ================= */
@@ -239,6 +241,7 @@ SSF.Game = (() => {
     async playRound() {
       this.round++;
       H().setRound(this.round, SSF.CFG.ROUNDS);
+      this.roundStart = this.boards.map((b) => this.snapshot(b));
       for (const sp of this.spaces) sp.refill();
       let players = this.boards.filter((b) => b.folks.length > 0);
       let cid = this.first % players.length;
@@ -269,7 +272,7 @@ SSF.Game = (() => {
       V().world.turnFolk = folk;
       V().world.zones = avail.map((s) => ({ space: s, side: cur.side }));
       const who = this.players === 2 ? `<span class="who ${SSF.COLORS[cur.side].css}">${SSF.t('turnOf', { p: H().playerName(this, cur) })}</span> ` : '';
-      H().setStatus(who + SSF.t('chooseSpace'));
+      H().setStatus(who + SSF.t('chooseSpace') + H().hungerWarning(cur));
       return new Promise((resolve) => { this.pick = { board: cur, spaces: avail, resolve }; });
     }
     resolvePick(sp) {
@@ -293,7 +296,7 @@ SSF.Game = (() => {
     }
 
     async execute(cur, folk, sp) {
-      folk.working = true;
+      folk.working = true; folk.task = sp.type === 'use' ? sp.building.type : sp.type;
       const at = () => this.ptSpace(sp);
       const takeAll = async () => {
         const jobs = [];
@@ -393,7 +396,7 @@ SSF.Game = (() => {
       folk.working = false;
       SSF.sfx.play('fly');
       await V().jump(folk, sp.px, sp.py, 380, 16); this.ck();
-      folk.working = true;
+      folk.working = true; folk.task = sp.building.type;
       await this.useBuilding(cur, folk, sp);
     }
 
@@ -421,6 +424,7 @@ SSF.Game = (() => {
       H().renderCards(this, { choosing: true, board: cur });
       H().setStatus(SSF.t('chooseCard'));
       document.querySelector('#cards').classList.add('choosing');
+      if (SSF.kbMode) { const c = document.querySelector('#cards .card.can'); if (c) c.focus(); }
       return new Promise((resolve) => { this.cardPick = { board: cur, resolve }; });
     }
     resolveCard(i) {
@@ -448,36 +452,42 @@ SSF.Game = (() => {
     }
 
     async endOfRound() {
+      H().setStatus('');
+      const stats = this.boards.map(() => ({ harvest: 0, eat: { food: 0, grain: 0, vp: 0 }, starved: 0, born: 0 }));
       // Ernte
       const jobs = [];
-      for (const b of this.boards) for (const l of b.lands) if (l.grain > 0) { l.grain--; jobs.push(this.give(b, ['grain'], () => this.ptLand(l))); }
+      for (const b of this.boards) for (const l of b.lands) if (l.grain > 0) { l.grain--; stats[b.side].harvest++; jobs.push(this.give(b, ['grain'], () => this.ptLand(l))); }
       await Promise.all(jobs); this.ck();
       if (jobs.length) await V().wait(250);
       // Füttern & Nachwuchs
       for (const b of this.boards) {
         const free = b.houses().filter((h) => !b.allFolks.some((f) => !f.dead && f.house === h));
-        await this.feed(b); this.ck();
-        if (free.length) { this.addFolk(b, free[0]); H().toast(SSF.t('newFarmer'), b.side); await V().wait(450); this.ck(); }
+        Object.assign(stats[b.side], await this.feed(b)); this.ck();
+        if (free.length) { stats[b.side].born = 1; this.addFolk(b, free[0]); H().toast(SSF.t('newFarmer'), b.side); await V().wait(450); this.ck(); }
       }
       await V().wait(300); this.ck();
+      // Bilanz der Runde
+      const net = this.boards.map((b, i) => { const a = this.snapshot(b), o = this.roundStart[i], d = {}; for (const k in a) d[k] = a[k] - o[k]; return d; });
+      await H().roundReport(this, stats, net); this.ck();
     }
 
     async feed(b) {
-      const jobs = [];
+      const jobs = [], st = { eat: { food: 0, grain: 0, vp: 0 }, starved: 0 };
       for (const f of b.folks.slice()) {
         let r = null;
         if (b.res.food > 0) r = 'food'; else if (b.res.grain > 0) r = 'grain'; else if (b.res.vp > 0) r = 'vp';
         if (r) {
-          const from = this.ptBoard(b, r); b.res[r]--;
+          const from = this.ptBoard(b, r); b.res[r]--; st.eat[r]++;
           jobs.push(H().fly(r, from, this.ptEnt(f), jobs.length * 110, 450));
         } else {
-          f.dead = true; b.folks.splice(b.folks.indexOf(f), 1);
+          st.starved++; f.dead = true; b.folks.splice(b.folks.indexOf(f), 1);
           V().removeEnt(f); V().floatIcon(f.px, f.py, V().SKULL, 70); V().sparks(f.px, f.py, 10, 0.5, ['#bbbbbb', '#ffffff']);
           SSF.sfx.play('death'); H().toast(SSF.t('starve'), b.side);
         }
       }
       H().updatePanel(b);
       await Promise.all(jobs);
+      return st;
     }
 
     /* ----- Spielende ----- */
@@ -485,7 +495,7 @@ SSF.Game = (() => {
       H().setRound(SSF.CFG.ROUNDS + 1, SSF.CFG.ROUNDS);
       H().setStatus(''); V().world.zones = []; V().world.turnFolk = null;
       document.querySelector('#cards').classList.add('gone');
-      const bonus = this.boards.map((b) => [Math.floor(b.res.food / 4), Math.floor(b.res.grain / 3), Math.floor(b.animals('sheep').length / 2), b.animals('cattle').length]);
+      const bonus = this.boards.map((b) => SSF.rules.finalBonus(b.res, b.animals('sheep').length, b.animals('cattle').length));
       await new Promise((res) => H().showFinal(this, bonus, res)); this.ck();
       await Promise.all(this.boards.map((b, i) => {
         const n = bonus[i].reduce((a, c) => a + c, 0);
@@ -493,10 +503,7 @@ SSF.Game = (() => {
         return this.give(b, Array(n).fill('vp'), from);
       }));
       await V().wait(500); this.ck();
-      const score = (b) => [b.res.vp, b.animals().length, b.res.grain, b.res.food, b.res.wood + b.res.stone];
-      const s = this.boards.map(score);
-      let win = 0;
-      for (let i = 0; i < 5; i++) { if (s[0][i] > s[1][i]) { win = 0; break; } if (s[0][i] < s[1][i]) { win = 1; break; } }
+      const win = SSF.rules.winner(this.boards.map((b) => SSF.rules.scoreKey(b.res, b.animals().length)));
       const winner = this.boards[win], loser = this.boards[1 - win];
       for (const f of winner.allFolks) if (!f.dead) f.mood = 'happy';
       for (const f of loser.allFolks) if (!f.dead) f.mood = 'sad';

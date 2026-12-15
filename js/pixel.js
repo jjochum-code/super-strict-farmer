@@ -148,16 +148,59 @@ SSF.px = (() => {
   const icons = {}, iconURL = {};
   for (const k in ICON_MAPS) { icons[k] = fromMap(ICON_MAPS[k][0], ICON_MAPS[k][1]); iconURL[k] = icons[k].toDataURL(); }
 
-  /* ---------- Bauern: 8×12, Hemd in Spielerfarbe, blaue Hose ---------- */
-  const FOLK = {
-    idle: ['..hhhh..', '.hhhhhh.', '.hssssh.', '.ssssss.', '..ssss..', '.BBccBB.', 'sBBBBBBs', 'sbBBBBbs', '.LLLLLL.', '.LL..LL.', '.LL..LL.', '.kk..kk.'],
-    work: ['..hhhh..', '.hhhhhh.', '.hssssh.', 's.ssss.s', 's.ssss.s', 'sBBccBBs', '.BBBBBB.', '.bBBBBb.', '.LLLLLL.', '.LL..LL.', '.LL..LL.', '.kk..kk.'],
-    walk: ['..hhhh..', '.hhhhhh.', '.hssssh.', '.ssssss.', '..ssss..', '.BBccBB.', 'sBBBBBBs', 'sbBBBBbs', '.LLLLLL.', '.LL.LL..', 'LL...LL.', 'kk....kk'],
+  /* ---------- Bauern: 14×16 (Körper 8×12 + Platz für Arme/Werkzeug), Anker unten Mitte (7,16) ----------
+     Viele Posen wie im Original (birth/hello/jump/think/activate/flag/wood): Körper + Arme + Werkzeug
+     werden pro Frame zusammengesetzt. Rot trägt Hosenträger, Blau einen hellen Kragen – so sind die
+     Seiten auch ohne Farbe unterscheidbar. */
+  const BODY = ['..hhhh..', '.hhhhhh.', '.hssssh.', '.sesses.', '..ssss..', '.BBccBB.', '.BBBBBB.', '.bBBBBb.', '.LLLLLL.', '.LL..LL.', '.LL..LL.', '.kk..kk.'];
+  const BODY_RED = ['..hhhh..', '.hhhhhh.', '.hssssh.', '.sesses.', '..ssss..', '.BbBBbB.', '.BbBBbB.', '.bbBBbb.', '.LLLLLL.', '.LL..LL.', '.LL..LL.', '.kk..kk.'];
+  const LEGS_WALK = ['.LL.LL..', 'LL...LL.', 'kk....kk'];
+  const OX = 3, OY = 4, LX = OX, RX = OX + 7;
+  const ARMS = {
+    down: [[LX, 10, 's'], [LX, 11, 's'], [RX, 10, 's'], [RX, 11, 's']],
+    L: [[LX, 10, 's'], [LX, 11, 's']],
+    upR: [[RX, 9, 'B'], [RX + 1, 8, 's'], [RX + 1, 7, 's'], [RX + 1, 6, 's']],
+    outR: [[RX, 9, 'B'], [RX + 1, 9, 's'], [RX + 2, 8, 's'], [RX + 2, 7, 's']],
+    upL: [[LX, 9, 'B'], [LX - 1, 8, 's'], [LX - 1, 7, 's'], [LX - 1, 6, 's']],
+    fwdR: [[RX, 10, 's'], [RX + 1, 11, 's'], [RX + 2, 11, 's']],
+    chin: [[RX, 10, 's'], [RX, 9, 's'], [RX - 1, 8, 's']],
   };
-  const folkSprites = [0, 1].map((side) => {
+  const TOOLS = {
+    axeUp: [[RX + 1, 5, 'w'], [RX + 1, 4, 'w'], [RX + 1, 3, 'w'], [RX + 2, 2, 'g'], [RX + 2, 3, 'g'], [RX, 2, 'g'], [RX + 1, 2, 'G']],
+    axeDown: [[RX + 3, 11, 'w'], [RX + 3, 12, 'g'], [RX + 3, 13, 'g'], [RX + 2, 13, 'G']],
+    hamUp: [[RX + 1, 5, 'w'], [RX + 1, 4, 'w'], [RX, 3, 'G'], [RX + 1, 3, 'G'], [RX + 2, 3, 'G']],
+    hamDown: [[RX + 3, 11, 'w'], [RX + 3, 12, 'G'], [RX + 3, 10, 'G']],
+    rod1: [[RX + 3, 10, 'w'], [RX + 3, 9, 'w'], [RX + 4, 8, 'w'], [RX + 4, 7, 'w'], [RX + 4, 6, 'w']],
+    rod2: [[RX + 3, 10, 'w'], [RX + 3, 9, 'w'], [RX + 3, 8, 'w'], [RX + 4, 7, 'w'], [RX + 4, 6, 'w'], [RX + 5, 6, 'w']],
+    flag1: [[RX + 1, 9, 'w'], [RX + 1, 8, 'w'], [RX + 1, 7, 'w'], [RX + 1, 6, 'w'], [RX + 1, 5, 'w'], [RX + 1, 4, 'w'], [RX + 1, 3, 'w'], [RX + 2, 3, 'F'], [RX + 3, 3, 'F'], [RX + 2, 4, 'F'], [RX + 3, 4, 'f'], [RX + 2, 5, 'f']],
+    flag2: [[RX + 1, 9, 'w'], [RX + 1, 8, 'w'], [RX + 1, 7, 'w'], [RX + 1, 6, 'w'], [RX + 1, 5, 'w'], [RX + 1, 4, 'w'], [RX + 1, 3, 'w'], [RX + 2, 3, 'F'], [RX + 3, 4, 'F'], [RX + 2, 4, 'F'], [RX + 3, 5, 'f'], [RX + 2, 5, 'f']],
+  };
+  const FOLK_FRAMES = {
+    idle: { arms: ['down'] }, blink: { arms: ['down'], blink: true }, walk: { arms: ['down'], walk: true },
+    waveA: { arms: ['L', 'upR'] }, waveB: { arms: ['L', 'outR'] },
+    chop1: { arms: ['L', 'upR'], tool: 'axeUp' }, chop2: { arms: ['L', 'fwdR'], tool: 'axeDown' },
+    ham1: { arms: ['L', 'upR'], tool: 'hamUp' }, ham2: { arms: ['L', 'fwdR'], tool: 'hamDown' },
+    fish1: { arms: ['L', 'fwdR'], tool: 'rod1' }, fish2: { arms: ['L', 'fwdR'], tool: 'rod2' },
+    flag1: { arms: ['L', 'upR'], tool: 'flag1' }, flag2: { arms: ['L', 'upR'], tool: 'flag2' },
+    think: { arms: ['L', 'chin'] }, cheer: { arms: ['upL', 'upR'] },
+    jump: { arms: ['upL', 'upR'], walk: true },
+  };
+  function folkFrame(side, f) {
     const c = SSF.COLORS[side];
-    const pal = { h: '#6a3612', s: '#f2995a', B: c.main, b: c.dark, c: c.light, L: '#2c3c94', k: '#1e1a30' };
-    const o = {}; for (const f in FOLK) o[f] = fromMap(FOLK[f], pal); return o;
+    const pal = { h: '#6a3612', s: '#f2995a', e: '#3a1c0c', B: c.main, b: c.dark, c: c.light, L: '#2c3c94', k: '#1e1a30', w: '#7a4a1c', g: '#c8c8cc', G: '#7a7a80', F: c.main, f: c.dark };
+    const map = (side ? BODY_RED : BODY).slice();
+    if (f.blink) map[3] = '.ssssss.';
+    if (f.walk) { map[9] = LEGS_WALK[0]; map[10] = LEGS_WALK[1]; map[11] = LEGS_WALK[2]; }
+    const [cv, x] = mk(14, 16);
+    drawMap(x, map, pal, OX, OY);
+    const put = (list) => list.forEach(([px, py, k]) => { x.fillStyle = pal[k]; x.fillRect(px, py, 1, 1); });
+    f.arms.forEach((a) => put(ARMS[a]));
+    if (f.tool) put(TOOLS[f.tool]);
+    return cv;
+  }
+  const folkSprites = [0, 1].map((side) => {
+    const o = {}; for (const k in FOLK_FRAMES) o[k] = folkFrame(side, FOLK_FRAMES[k]);
+    o.work = o.ham1; return o;
   });
 
   /* ---------- Titel-Helden (Polygon-Look wie im Original, gesichtslos) ---------- */
@@ -207,12 +250,11 @@ SSF.px = (() => {
   const BX = 20, BY = 50;
   const STONE = { l: '#a4a4a8', r: '#7a7a80', plank: '#8e8e94', door: '#4a3a2a', win: '#3a3a44' };
   const BUILD_DRAW = {
-    house: (x) => gable(x, BX, BY, { a: 8, b: 6, H: 8, R: 7 }),
+    house: (x) => { gable(x, BX, BY, { a: 8, b: 6, H: 8, R: 7 }); block(x, BX + 6, BY - 11, 1, 1, 6, '#6a6a70', '#a4a4a8', '#7a7a80'); },
     bakery: (x) => {
       gable(x, BX, BY, { a: 9, b: 6, H: 8, R: 7 });
       block(x, BX + 6, BY - 16, 2, 2, 10, '#5a5a5e', '#a4a4a8', '#7a7a80');
       x.fillStyle = '#ff9a1a'; x.fillRect(BX + 4, BY - 29, 2, 2); x.fillStyle = '#ffd83a'; x.fillRect(BX + 5, BY - 28, 1, 1);
-      fillCircle(x, BX + 7, BY - 33, 2, '#e6e6e6'); fillCircle(x, BX + 9, BY - 37, 2, '#f4f4f4');
     },
     church: (x) => {
       gable(x, BX - 2, BY + 1, { a: 8, b: 6, H: 9, R: 6, wall: STONE, planks: false });
@@ -336,12 +378,7 @@ SSF.px = (() => {
   // Wassermühle: Haus mit Strohdach und Wasserrad – Anker 32,56
   deco_('mill', 64, 64, (x) => {
     gable(x, 30, 54, { a: 10, b: 7, H: 10, R: 8, doorU: -4 });
-    const wx = 44, wy = 50;
-    fillCircle(x, wx, wy, 8, '#3a2008'); fillCircle(x, wx, wy, 6, '#7a4a1c'); fillCircle(x, wx, wy, 2, '#3a2008');
-    x.fillStyle = '#3a2008';
-    for (let i = -6; i <= 6; i++) { x.fillRect(wx + i, wy, 1, 1); x.fillRect(wx, wy + i, 1, 1); }
-    for (let i = -4; i <= 4; i++) { x.fillRect(wx + i, wy + i, 1, 1); x.fillRect(wx + i, wy - i, 1, 1); }
-    x.fillStyle = '#ffffff'; x.fillRect(wx - 4, wy + 7, 2, 1); x.fillRect(wx + 3, wy + 8, 3, 1);
+    // Das Wasserrad (44,50) dreht sich – es wird in view.js live gezeichnet
   });
   // Werkstatt: große Scheune mit Strohdach und Holzstapel – Anker 32,56
   deco_('workshop', 64, 64, (x) => {

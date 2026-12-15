@@ -20,6 +20,11 @@ SSF.TEXT = {
     again: 'Nochmal', menu: 'Hauptmenü', continue: 'Weiter', sound: 'Ton', close: 'Schließen',
     roundHint: 'Nach Runde 12 gewinnt der Bauer mit den meisten Siegpunkten.',
     starve: 'Ein Bauer ist verhungert!', newFarmer: 'Ein neuer Bauer zieht ein!',
+    meal: 'Rundenende', mealTip: 'Am Rundenende isst jeder Bauer 1 Nahrung. Fehlt sie, isst er Getreide (die Ernte zählt schon mit), dann Siegpunkte – sonst verhungert er.',
+    mealOk: 'satt', mealStarve: '{n} verhungert!',
+    warnHunger: 'Achtung: {n} Bauern, nur {f} Nahrung.', warnStarve: 'Achtung: {n} Bauern, nur {f} Nahrung – {s} würde verhungern!',
+    report: 'Bilanz Runde {r}', repHarvest: 'Ernte', repEat: 'Gegessen', repStarved: 'Verhungert', repBorn: 'Neuer Bauer', repNet: 'Ganze Runde', repNothing: 'keine Änderung', repAuto: 'Klicken oder Taste drücken zum Weiterspielen',
+    kbHint: 'Pfeiltasten wählen, Enter bestätigt.', wheelHint: 'Strg + Mausrad oder Doppelklick zum Zoomen',
     rulesHtml: `
       <h3>Dein Ziel</h3><p>Du hast 12 Runden, um mehr Siegpunkte zu sammeln als dein Gegner. Am Spielende gibt es Extrapunkte für übrige Rinder, Schafe, Getreide und Nahrung.</p>
       <h3>Aktionsplätze</h3><p>Wenn du am Zug bist, setzt du einen deiner Bauern auf einen freien Aktionsplatz. Zu Beginn hast du 2 Bauern, also 2 Aktionen pro Runde. Wald, Steinbruch, Kornspeicher und Fischteich füllen sich jede Runde auf – je länger keiner hingeht, desto mehr liegt dort.</p>
@@ -72,6 +77,11 @@ SSF.TEXT = {
     again: 'Play again', menu: 'Main menu', continue: 'Continue', sound: 'Sound', close: 'Close',
     roundHint: 'At the end of round 12, the farmer with the most victory points wins the game.',
     starve: 'A farmer starved!', newFarmer: 'A new farmer moves in!',
+    meal: 'End of round', mealTip: 'At the end of the round every farmer eats 1 food. Without food he eats grain (the harvest already counts), then victory points – otherwise he starves.',
+    mealOk: 'fed', mealStarve: '{n} starve!',
+    warnHunger: 'Careful: {n} farmers, only {f} food.', warnStarve: 'Careful: {n} farmers, only {f} food – {s} would starve!',
+    report: 'Round {r} summary', repHarvest: 'Harvest', repEat: 'Eaten', repStarved: 'Starved', repBorn: 'New farmer', repNet: 'Whole round', repNothing: 'no change', repAuto: 'Click or press a key to continue',
+    kbHint: 'Arrow keys choose, Enter confirms.', wheelHint: 'Ctrl + mouse wheel or double click to zoom',
     rulesHtml: `
       <h3>Your goal</h3><p>You have 12 rounds to accumulate more victory points than your opponent. At the end of the game you receive victory points for extra cattle, sheep, grain and food.</p>
       <h3>Using action spaces</h3><p>On your turn, place one of your farmers on a free action space. You start with 2 farmers, which means 2 actions each round. Forest, quarry, granary and fish pond refill every round.</p>
