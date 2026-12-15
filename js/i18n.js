@@ -4,7 +4,7 @@ window.SSF = window.SSF || {};
 
 SSF.TEXT = {
   de: {
-    onePlayer: '1 Spieler', twoPlayers: '2 Spieler', rules: 'Regeln', back: 'Zurück',
+    onePlayer: '1 Spieler', twoPlayers: '2 Spieler', rules: 'Regeln', guide: 'Anleitung', back: 'Zurück',
     easy: 'Leicht', normal: 'Normal', hard: 'Schwer',
     blue: 'Blau', red: 'Rot', you: 'Du', cpu: 'KI',
     round: 'Runde', of: 'von', finalCount: 'Endwertung',
@@ -56,7 +56,7 @@ SSF.TEXT = {
     },
   },
   en: {
-    onePlayer: 'One player', twoPlayers: 'Two players', rules: 'Rules', back: 'Back',
+    onePlayer: 'One player', twoPlayers: 'Two players', rules: 'Rules', guide: 'How to play', back: 'Back',
     easy: 'Easy', normal: 'Normal', hard: 'Difficult',
     blue: 'Blue', red: 'Red', you: 'You', cpu: 'CPU',
     round: 'Round', of: 'of', finalCount: 'Final count',

@@ -50,6 +50,7 @@ SSF.main = (() => {
     if (which === 'main') {
       add(SSF.t('onePlayer'), () => renderMenu('dif'));
       add(SSF.t('twoPlayers'), () => startGame(2, 1));
+      add(SSF.t('guide'), () => SSF.guide.show());
       add(SSF.t('rules'), () => SSF.hud.showRules(), 'small');
     } else {
       add(SSF.t('easy'), () => startGame(1, 0));

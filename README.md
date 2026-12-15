@@ -23,6 +23,7 @@ Diese Neuauflage holt das Spiel zurück:
 - **Infoboxen:** Überfahren (oder einmal Antippen) zeigt zu jedem Platz und jeder Karte, was es gerade gibt: was dort liegt, was jede Runde dazukommt, was man zahlt und bekommt, und wer den Platz besetzt
 - **Zoom:** Mausrad, Doppelklick, zwei Finger oder die Buttons +/−; ist hineingezoomt, verschiebt man die Insel per Ziehen
 - **Maus und Touch:** Klicken bzw. ein zweites Tippen bestätigt die Wahl
+- **Ausführliche Anleitung** im Startmenü: Ablauf einer Runde, alle Aktionsplätze und Gebäude mit Kosten und Ertrag, Felder und Tiere, Wertung, Bedienung und Tipps
 - **Deutsch und Englisch**, auswählbar im Titelbildschirm
 - Soundeffekte, die sich abschalten lassen; die Einstellung wird gespeichert
 
@@ -32,7 +33,7 @@ Das Spiel dauert 12 Runden. Die Spieler setzen abwechselnd je einen Bauern auf e
 
 Am Rundenende wird geerntet. Danach isst jeder Bauer 1 Nahrung, ersatzweise Getreide, ersatzweise einen Siegpunkt. Bleibt nichts davon übrig, verhungert er. Ein leeres Haus bringt einen neuen Bauern, und Tierpaare bekommen Nachwuchs, wenn auf den Feldern Platz ist.
 
-Am Ende gibt es Bonuspunkte: je 4 Nahrung, je 3 Getreide, je 2 Schafe und jedes Rind zählen einen Punkt. Wer die meisten Siegpunkte hat, gewinnt. Die vollständigen Regeln stehen im Spiel unter **?**.
+Am Ende gibt es Bonuspunkte: je 4 Nahrung, je 3 Getreide, je 2 Schafe und jedes Rind zählen einen Punkt. Wer die meisten Siegpunkte hat, gewinnt. Die Kurzregeln stehen im Spiel unter **?**, die ausführliche Anleitung im Startmenü.
 
 ## Lokal spielen
 
@@ -54,7 +55,8 @@ js/data.js        Spieldaten aus dem Original (Aktionsplätze, Gebäude, Karten)
 js/pixel.js       Pixel-Art-Sprites, prozedural gezeichnet
 js/audio.js       Soundeffekte per WebAudio
 js/view.js        Canvas-Renderer der Iso-Insel, Animationen
-js/hud.js         HTML-Oberfläche: Panels, Karten, Overlays
+js/hud.js         HTML-Oberfläche: Panels, Karten, Infoboxen, Overlays
+js/guide.js       ausführliche Anleitung (Menüpunkt im Startbildschirm)
 js/ai.js          Computergegner
 js/game.js        Regeln und Spielablauf
 js/main.js        Start, Titelbildschirm, Eingabe
