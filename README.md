@@ -4,7 +4,6 @@
 [![Codequalität](https://jjochum-code.github.io/super-strict-farmer/badges/qualitaet.svg)](https://github.com/jjochum-code/super-strict-farmer/actions/workflows/ci.yml?query=branch%3Amain)
 [![Testabdeckung](https://jjochum-code.github.io/super-strict-farmer/badges/abdeckung.svg)](https://github.com/jjochum-code/super-strict-farmer/actions/workflows/ci.yml?query=branch%3Amain)
 [![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/jjochum-code/super-strict-farmer/badge)](https://scorecard.dev/viewer/?uri=github.com/jjochum-code/super-strict-farmer)
-[![Version](https://jjochum-code.github.io/super-strict-farmer/badges/version.svg)](https://github.com/jjochum-code/super-strict-farmer/releases)
 [![Lizenz](https://jjochum-code.github.io/super-strict-farmer/badges/lizenz.svg)](LICENSE)
 
 **▶ Direkt im Browser spielen: <https://jjochum-code.github.io/super-strict-farmer/>**
