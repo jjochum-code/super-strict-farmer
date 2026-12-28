@@ -1,0 +1,66 @@
+# Neue Version veröffentlichen: Actions → Release → „Run workflow“.
+# patch = Fehlerbehebung, minor = neue Funktionen, major = großer Umbruch. Das erste Release wird immer 1.0.0.
+name: Release
+
+on:
+  workflow_dispatch:
+    inputs:
+      art:
+        description: Art der neuen Version
+        type: choice
+        options: [patch, minor, major]
+        default: minor
+
+permissions: {}
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  release:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write # Tag und Release anlegen
+      actions: write # CI-Ergebnis lesen, Versions-Badge neu bauen
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Nur veröffentlichen, wenn die CI für diesen Stand grün ist
+        run: |
+          gruen=$(gh run list --workflow ci.yml --branch main --commit "$GITHUB_SHA" --status success --json databaseId --jq length)
+          if [ "$gruen" -eq 0 ]; then
+            echo "::error::Für $GITHUB_SHA gibt es keinen erfolgreichen CI-Lauf auf main."
+            exit 1
+          fi
+      - name: Nächste Version bestimmen
+        id: version
+        env:
+          ART: ${{ inputs.art }}
+        run: |
+          letzte=$(gh release list --exclude-drafts --limit 1 --json tagName --jq '.[0].tagName // ""')
+          if [ -z "$letzte" ]; then
+            neu=1.0.0
+          else
+            IFS=. read -r major minor patch <<< "${letzte#v}"
+            case "$ART" in
+              major) neu="$((major + 1)).0.0" ;;
+              minor) neu="$major.$((minor + 1)).0" ;;
+              patch) neu="$major.$minor.$((patch + 1))" ;;
+            esac
+          fi
+          echo "version=$neu" >> "$GITHUB_OUTPUT"
+      - name: Tag und Release anlegen
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          gh release create "v$VERSION" --target "$GITHUB_SHA" --title "Super Strict Farmer $VERSION" --generate-notes
+          gh workflow run ci.yml --ref main

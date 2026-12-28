@@ -1,5 +1,12 @@
 # Super Strict Farmer
 
+[![CI](https://github.com/jjochum-code/super-strict-farmer/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/jjochum-code/super-strict-farmer/actions/workflows/ci.yml)
+[![Codequalität](https://jjochum-code.github.io/super-strict-farmer/badges/qualitaet.svg)](https://github.com/jjochum-code/super-strict-farmer/actions/workflows/ci.yml?query=branch%3Amain)
+[![Testabdeckung](https://jjochum-code.github.io/super-strict-farmer/badges/abdeckung.svg)](https://github.com/jjochum-code/super-strict-farmer/actions/workflows/ci.yml?query=branch%3Amain)
+[![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/jjochum-code/super-strict-farmer/badge)](https://scorecard.dev/viewer/?uri=github.com/jjochum-code/super-strict-farmer)
+[![Version](https://jjochum-code.github.io/super-strict-farmer/badges/version.svg)](https://github.com/jjochum-code/super-strict-farmer/releases)
+[![Lizenz](https://jjochum-code.github.io/super-strict-farmer/badges/lizenz.svg)](LICENSE)
+
 **▶ Direkt im Browser spielen: <https://jjochum-code.github.io/super-strict-farmer/>**
 
 ![Die schwebende Insel von Super Strict Farmer](docs/screenshot.png)
@@ -86,6 +93,10 @@ Code-Prüfung (ESLint, nur für die Entwicklung – das Spiel selbst braucht kei
 npm ci
 npm run lint
 ```
+
+Bei jedem Push berechnet die CI außerdem Codequalität (CodeQL) und Testabdeckung und zeichnet daraus die Badges oben. Die Funde stehen in der Zusammenfassung des CI-Laufs, die Berechnung in `scripts/score.js`.
+
+Neue Version veröffentlichen: auf GitHub **Actions → Release → Run workflow**.
 
 ## Unterschiede zum Original
 

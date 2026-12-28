@@ -3,6 +3,7 @@
 const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
+const { pathToFileURL } = require('node:url');
 
 const ROOT = path.join(__dirname, '..');
 
@@ -20,7 +21,7 @@ function load({ seed = 1 } = {}) {
   };
   ctx.window = ctx;
   vm.createContext(ctx);
-  const run = (f) => vm.runInContext(fs.readFileSync(path.join(ROOT, f), 'utf8'), ctx, { filename: f });
+  const run = (f) => vm.runInContext(fs.readFileSync(path.join(ROOT, f), 'utf8'), ctx, { filename: pathToFileURL(path.join(ROOT, f)).href });
   run('js/i18n.js'); run('js/data.js'); run('js/rules.js');
 
   const SSF = ctx.SSF;
