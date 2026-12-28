@@ -124,8 +124,7 @@ SSF.hud = (() => {
   function cardEl(i) { return $(`#cards .card[data-i="${i}"]`); }
 
   /* ---------- Hinweiszeile: nur noch Status („Wer ist dran, was ist zu tun“) ---------- */
-  let status = '';
-  function setStatus(html) { status = html; $('#hint').innerHTML = html; }
+  function setStatus(html) { $('#hint').innerHTML = html; }
   function restoreHint() { hideTip(); }
 
   /* ---------- Infobox beim Überfahren / Antippen ---------- */

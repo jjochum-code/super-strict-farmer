@@ -372,7 +372,7 @@ SSF.view = (() => {
     }
   }
 
-  function drawZones(t) {
+  function drawZones() {
     const hv = world.hover;
     if (hv && hv.data.squares && hv.data.squares.length) {
       ctx.globalAlpha = 0.28;
@@ -424,7 +424,7 @@ SSF.view = (() => {
     ctx.fillStyle = '#fff'; P.fillPoly(ctx, [[p.x - 4, y - 1], [p.x + 4, y - 1], [p.x, y + 4]], '#ffffff');
     P.fillPoly(ctx, [[p.x - 3, y], [p.x + 3, y], [p.x, y + 3]], SSF.COLORS[f.side].main);
   }
-  function drawParts(t) {
+  function drawParts() {
     for (const q of world.parts) {
       const a = Math.max(0, 1 - q.age / q.life);
       ctx.globalAlpha = q.fade ? a : 1;
@@ -453,14 +453,14 @@ SSF.view = (() => {
     drawWaterfall(t);
     drawWaterGlints(t);
     for (const g of world.ground) drawField(g, t);
-    drawZones(t);
+    drawZones();
     const list = world.ents.slice().sort((a, b) => sortKey(a) - sortKey(b));
     for (const e of list) drawEnt(e, t);
     drawCritters(t);
     drawCounters();
     drawZoneMarkers(t);
     drawTurnMarker(t);
-    drawParts(t);
+    drawParts();
   }
 
   /* ---------- Tweens & Partikel ---------- */

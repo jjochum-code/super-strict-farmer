@@ -4,6 +4,12 @@
   "description": "HTML5-Neuauflage des Ludum-Dare-23-Spiels Super Strict Farmer",
   "license": "MIT",
   "scripts": {
-    "test": "node --test 'tests/*.test.js'"
+    "test": "node --test 'tests/*.test.js'",
+    "lint": "eslint ."
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "eslint": "^10.17.0",
+    "globals": "^17.15.1"
   }
 }

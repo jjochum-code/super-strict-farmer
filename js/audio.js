@@ -49,7 +49,7 @@ SSF.sfx = (() => {
   };
   return {
     unlock() { ensure(); },
-    play(name) { if (muted || !SOUNDS[name]) return; if (!ensure()) return; try { SOUNDS[name](); } catch (e) { /* ignorieren */ } },
+    play(name) { if (muted || !SOUNDS[name]) return; if (!ensure()) return; try { SOUNDS[name](); } catch { /* ignorieren */ } },
     get muted() { return muted; },
     toggle() { muted = !muted; localStorage.setItem('ssf-muted', muted ? '1' : '0'); return muted; },
   };

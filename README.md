@@ -66,18 +66,26 @@ js/ai.js          Computergegner
 js/game.js        Regeln und Spielablauf
 js/main.js        Start, Titelbildschirm, Eingabe
 tests/            automatische Tests der Spiellogik (Node, ohne Abhängigkeiten)
+.github/          automatische Prüfungen und Veröffentlichung
 docs/             Screenshot für diese Seite
 ```
 
 ## Tests
 
-Die Spiellogik läuft in den Tests ohne Browser; Grafik und Oberfläche werden durch Platzhalter ersetzt. Geprüft werden Start, Auffüllen, Pflügen und Säen, Markt, Platz für Tiere, Bauen, Rundenende mit Ernte, Essen und Verhungern, Endwertung und Gleichstand – und mehrere komplette Partien KI gegen KI. Bei jedem Push laufen sie auch auf GitHub.
+Die Spiellogik läuft in den Tests ohne Browser; Grafik und Oberfläche werden durch Platzhalter ersetzt. Geprüft werden Start, Auffüllen, Pflügen und Säen, Markt, Platz für Tiere, Bauen, Rundenende mit Ernte, Essen und Verhungern, Endwertung und Gleichstand – und mehrere komplette Partien KI gegen KI. Bei jedem Push laufen sie auch auf GitHub, zusammen mit der Code-Prüfung durch ESLint. Nur wenn beides grün ist, wird das Spiel veröffentlicht.
 
 ```bash
 npm test
 ```
 
 (oder ohne npm: `node --test 'tests/*.test.js'`, Node 20 oder neuer)
+
+Code-Prüfung (ESLint, nur für die Entwicklung – das Spiel selbst braucht keine Pakete):
+
+```bash
+npm ci
+npm run lint
+```
 
 ## Unterschiede zum Original
 

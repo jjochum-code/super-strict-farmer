@@ -129,7 +129,7 @@ SSF.main = (() => {
   function onDown(e) {
     SSF.kbMode = false;
     if (e.pointerType === 'mouse' && e.button !== 0) return;
-    try { cvEl().setPointerCapture(e.pointerId); } catch (_) { /* synthetische Zeiger */ }
+    try { cvEl().setPointerCapture(e.pointerId); } catch { /* synthetische Zeiger */ }
     ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY, x0: e.clientX, y0: e.clientY });
     if (ptrs.size === 1) gesture = { moved: false, pinch: false };
     else if (ptrs.size === 2) {
