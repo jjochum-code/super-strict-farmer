@@ -445,7 +445,7 @@ SSF.view = (() => {
 
   function render(t) {
     ctx.setTransform(1, 0, 0, 1, 0, 0);
-    drawSky(t);
+    drawSky();
     const shake = world.shake > 0 ? Math.round((Math.random() - 0.5) * world.shake) : 0;
     const cam = world.cam, z = cam.z, bob = world.isleY + Math.sin(t / 1400) * 1.2;
     ctx.setTransform(z, 0, 0, z, Math.round(V.w / 2 - cam.x * z + shake), Math.round(V.h / 2 + (bob - cam.y) * z));
